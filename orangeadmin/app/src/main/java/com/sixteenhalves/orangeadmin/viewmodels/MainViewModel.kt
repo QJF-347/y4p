@@ -28,6 +28,7 @@ import com.sixteenhalves.orangeadmin.repository.SettingsPreferencesRepository
 import com.sixteenhalves.orangeadmin.repository.UserRepository
 import com.sixteenhalves.orangeadmin.utils.NotificationHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
+import okhttp3.MultipartBody
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,8 +46,8 @@ class MainViewModel
         private val settingsPreferencesRepository: SettingsPreferencesRepository,
         private val sessionManager: SessionManager
     ) : ViewModel() {
-        private val _user = MutableLiveData<User?>()
-        val user = _user as LiveData<User?>
+        private val _user = MutableStateFlow<User?>(null)
+        val user: StateFlow<User?> = _user.asStateFlow()
 
         private val _branches = MutableStateFlow<List<BranchDto>>(emptyList())
         val branches: StateFlow<List<BranchDto>> = _branches.asStateFlow()
@@ -238,6 +239,24 @@ class MainViewModel
                     val msg = e.message ?: "Network error"
                     triggerEvent(msg)
                     onError(msg)
+                }
+            }
+        }
+
+        fun updateUserProfile(name: String?, email: String?, avatar: MultipartBody.Part?, onSuccess: () -> Unit) {
+            viewModelScope.launch {
+                try {
+                    val result = userRepository.updateUserProfile(name, email, avatar)
+                    if (result.isSuccess) {
+                        triggerEvent("Profile updated successfully!")
+                        val userResult = userRepository.getUser()
+                        _user.value = userResult.getOrNull()
+                        onSuccess()
+                    } else {
+                        triggerEvent(result.exceptionOrNull()?.message ?: "Failed to update profile")
+                    }
+                } catch (e: Exception) {
+                    triggerEvent(e.message ?: "Network error updating profile")
                 }
             }
         }

@@ -42,12 +42,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
+import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
+import java.io.FileOutputStream
 
 @Composable
 fun SettingsScreen(
@@ -56,14 +64,16 @@ fun SettingsScreen(
     onNavigateNotifications: () -> Unit,
     onNavigateAppDetails: () -> Unit,
     onNavigateAccountDetails: () -> Unit,
+    mainViewModel: MainViewModel,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
+    val user by mainViewModel.user.collectAsStateWithLifecycle()
 
-    var userName by remember { mutableStateOf("Admin User") }
-    val userEmail = "admin@company.com"
+    var userName by remember(user) { mutableStateOf(user?.name ?: "Admin User") }
+    val userEmail = user?.email ?: "admin@company.com"
     var userAvatarUri by remember { mutableStateOf<Uri?>(null) }
-    val fallbackAvatarUrl = "https://i.pravatar.cc/150?img=11"
+    val fallbackAvatarUrl = user?.avatar ?: "https://i.pravatar.cc/150?img=11"
 
     var showProfileSheet by remember { mutableStateOf(false) }
 
@@ -105,15 +115,6 @@ fun SettingsScreen(
                     subtitle = "Light / Dark / System Default",
                     onClick = onNavigateTheme,
                 )
-                /*
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                SettingsListItem(
-                    iconResId = R.drawable.outline_fingerprint_24,
-                    title = "Biometrics",
-                    subtitle = "Enable Biometric Authentication",
-                    onClick = onNavigateBiometrics,
-                )
-                 */
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                 SettingsListItem(
                     iconResId = R.drawable.outline_add_alert_24,
@@ -147,10 +148,17 @@ fun SettingsScreen(
             currentImageUri = userAvatarUri,
             fallbackImageUrl = fallbackAvatarUrl,
             onDismiss = { showProfileSheet = false },
-            onSave = { newName, newImageUri ->
-                userName = newName
-                userAvatarUri = newImageUri
-                showProfileSheet = false
+            onSave = { newName, file, newUri ->
+                var avatarPart: MultipartBody.Part? = null
+                file?.let {
+                    val requestFile = it.asRequestBody("image/*".toMediaTypeOrNull())
+                    avatarPart = MultipartBody.Part.createFormData("avatar", it.name, requestFile)
+                }
+                mainViewModel.updateUserProfile(newName, null, avatarPart) {
+                    userName = newName
+                    userAvatarUri = newUri
+                    showProfileSheet = false
+                }
             },
         )
     }
@@ -215,7 +223,7 @@ private fun AvatarCard(
             }
 
             Icon(
-                painter = painterResource(id = R.drawable.outline_settings_24), // Proxy edit icon
+                painter = painterResource(id = R.drawable.outline_settings_24),
                 contentDescription = "Edit Profile",
                 tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f),
                 modifier = Modifier.size(24.dp),
@@ -280,16 +288,29 @@ fun EditProfileBottomSheet(
     currentImageUri: Uri?,
     fallbackImageUrl: String,
     onDismiss: () -> Unit,
-    onSave: (String, Uri?) -> Unit,
+    onSave: (String, File?, Uri?) -> Unit,
 ) {
+    val context = LocalContext.current
     var name by remember { mutableStateOf(currentName) }
     var imageUri by remember { mutableStateOf(currentImageUri) }
+    var selectedFile by remember { mutableStateOf<File?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val imagePickerLauncher =
-        rememberLauncherForActivityResult(contract = ActivityResultContracts.GetContent()) { uri ->
+        rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
                 imageUri = uri
+                try {
+                    val tempFile = File(context.cacheDir, "avatar_${System.currentTimeMillis()}.jpg")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(tempFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    selectedFile = tempFile
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
 
@@ -315,14 +336,13 @@ fun EditProfileBottomSheet(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Avatar Edit Section
             Box(
                 modifier =
                     Modifier
                         .size(100.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primaryContainer)
-                        .clickable { imagePickerLauncher.launch("image/*") },
+                        .clickable { imagePickerLauncher.launch(arrayOf("image/*")) },
                 contentAlignment = Alignment.Center,
             ) {
                 AsyncImage(
@@ -331,7 +351,6 @@ fun EditProfileBottomSheet(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-                // Overlay to indicate editability
                 Box(
                     modifier =
                         Modifier
@@ -350,16 +369,15 @@ fun EditProfileBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            TextButton(onClick = { imagePickerLauncher.launch("image/*") }) {
+            TextButton(onClick = { imagePickerLauncher.launch(arrayOf("image/*")) }) {
                 Text("Change Photo", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Name Input
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Full Name",
+                    text = "Full Name & Avatar",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp),
@@ -374,7 +392,7 @@ fun EditProfileBottomSheet(
             Spacer(modifier = Modifier.height(40.dp))
 
             Button(
-                onClick = { onSave(name, imageUri) },
+                onClick = { onSave(name, selectedFile, imageUri) },
                 modifier =
                     Modifier
                         .fillMaxWidth()
