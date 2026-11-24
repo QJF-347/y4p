@@ -171,6 +171,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
     entry<SettingsRoutes.Home> {
         MainAppShell(backStack = backStack, mainViewModel = mainViewModel) {
             SettingsScreen(
+                mainViewModel = mainViewModel,
                 onNavigateTheme = { backStack.add(SettingsRoutes.Theme) },
                 onNavigateBiometrics = { backStack.add(SettingsRoutes.Biometrics) },
                 onNavigateNotifications = { backStack.add(SettingsRoutes.Notifications) },
