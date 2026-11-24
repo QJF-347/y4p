@@ -66,7 +66,6 @@ data class InventoryItemDto(
 data class InventoryItemRequest(
     @SerializedName("branch_id") val branchId: String,
     val name: String,
-    @SerializedName("category_id") val categoryId: String?,
     @SerializedName("stock_quantity") val stockQuantity: Int,
     @SerializedName("price_cents") val priceCents: Long
 )

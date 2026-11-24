@@ -126,7 +126,7 @@ This document catalogs all network endpoints used across the application screens
 
 ### 13. Add Inventory Item
 - **Endpoint:** `POST /api/inventory`
-- **Data Sent (Request Body):** `InventoryItemRequest` (`branch_id`, `name`, `category_id`, `stock_quantity`, `price_cents`)
+- **Data Sent (Request Body):** `InventoryItemRequest` (`branch_id`, `name`, `stock_quantity`, `price_cents`)
 - **Data Expected Back:** `InventoryItemDto`
 - **Implementation Status:** Implemented in `NetworkService` & `UserRepository`.
 
