@@ -17,6 +17,12 @@ import com.sixteenhalves.orangeadmin.domain.NotificationPreferences
 import com.sixteenhalves.orangeadmin.domain.SessionManager
 import com.sixteenhalves.orangeadmin.domain.ThemePreference
 import com.sixteenhalves.orangeadmin.domain.User
+import com.sixteenhalves.orangeadmin.ntwk.BranchCreateRequest
+import com.sixteenhalves.orangeadmin.ntwk.BranchDetailDto
+import com.sixteenhalves.orangeadmin.ntwk.BranchDto
+import com.sixteenhalves.orangeadmin.ntwk.DashboardStatsResponse
+import com.sixteenhalves.orangeadmin.ntwk.InventoryItemDto
+import com.sixteenhalves.orangeadmin.ntwk.InventoryItemRequest
 import com.sixteenhalves.orangeadmin.repository.BiometricRepository
 import com.sixteenhalves.orangeadmin.repository.SettingsPreferencesRepository
 import com.sixteenhalves.orangeadmin.repository.UserRepository
@@ -30,7 +36,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-
 @HiltViewModel
 class MainViewModel
     @Inject
@@ -43,8 +48,32 @@ class MainViewModel
         private val _user = MutableLiveData<User?>()
         val user = _user as LiveData<User?>
 
-        private val _branchesExist = MutableStateFlow(false)
-        val branchesExist = _branchesExist.asStateFlow()
+        private val _branches = MutableStateFlow<List<BranchDto>>(emptyList())
+        val branches: StateFlow<List<BranchDto>> = _branches.asStateFlow()
+
+        private val _isLoadingBranches = MutableStateFlow(false)
+        val isLoadingBranches: StateFlow<Boolean> = _isLoadingBranches.asStateFlow()
+
+        private val _branchesError = MutableStateFlow<String?>(null)
+        val branchesError: StateFlow<String?> = _branchesError.asStateFlow()
+
+        private val _inventory = MutableStateFlow<List<InventoryItemDto>>(emptyList())
+        val inventory: StateFlow<List<InventoryItemDto>> = _inventory.asStateFlow()
+
+        private val _isLoadingInventory = MutableStateFlow(false)
+        val isLoadingInventory: StateFlow<Boolean> = _isLoadingInventory.asStateFlow()
+
+        private val _inventoryError = MutableStateFlow<String?>(null)
+        val inventoryError: StateFlow<String?> = _inventoryError.asStateFlow()
+
+        private val _dashboardStats = MutableStateFlow<DashboardStatsResponse?>(null)
+        val dashboardStats: StateFlow<DashboardStatsResponse?> = _dashboardStats.asStateFlow()
+
+        private val _isLoadingDashboard = MutableStateFlow(false)
+        val isLoadingDashboard: StateFlow<Boolean> = _isLoadingDashboard.asStateFlow()
+
+        private val _dashboardError = MutableStateFlow<String?>(null)
+        val dashboardError: StateFlow<String?> = _dashboardError.asStateFlow()
 
         private val _mainApplicationState = MutableStateFlow<ApplicationState>(ApplicationState.Idle)
         val mainApplicationState = _mainApplicationState.asStateFlow()
@@ -93,12 +122,122 @@ class MainViewModel
                     
                     if (user != null) {
                         _mainApplicationState.value = ApplicationState.Authenticated()
+                        loadBranches()
+                        loadInventory()
+                        loadDashboardStats()
                     } else {
                         _mainApplicationState.value = ApplicationState.Unauthenticated
                     }
                 } catch (e: Exception) {
                     Log.e("MAIN VIEW MODEL", "Error: ${e.message}")
-                    _mainApplicationState.value = ApplicationState.Unauthenticated // Fallback to auth screen
+                    _mainApplicationState.value = ApplicationState.Unauthenticated
+                }
+            }
+        }
+
+        fun loadBranches() {
+            viewModelScope.launch {
+                _isLoadingBranches.value = true
+                _branchesError.value = null
+                try {
+                    val result = userRepository.getBranches()
+                    if (result.isSuccess) {
+                        _branches.value = result.getOrDefault(emptyList())
+                    } else {
+                        _branchesError.value = result.exceptionOrNull()?.message ?: "Failed to load branches"
+                    }
+                } catch (e: Exception) {
+                    _branchesError.value = e.message ?: "Network error loading branches"
+                } finally {
+                    _isLoadingBranches.value = false
+                }
+            }
+        }
+
+        fun loadInventory() {
+            viewModelScope.launch {
+                _isLoadingInventory.value = true
+                _inventoryError.value = null
+                try {
+                    val result = userRepository.getInventory()
+                    if (result.isSuccess) {
+                        _inventory.value = result.getOrDefault(emptyList())
+                    } else {
+                        _inventoryError.value = result.exceptionOrNull()?.message ?: "Failed to load inventory"
+                    }
+                } catch (e: Exception) {
+                    _inventoryError.value = e.message ?: "Network error loading inventory"
+                } finally {
+                    _isLoadingInventory.value = false
+                }
+            }
+        }
+
+        fun loadDashboardStats() {
+            viewModelScope.launch {
+                _isLoadingDashboard.value = true
+                _dashboardError.value = null
+                try {
+                    val result = userRepository.getDashboardStats()
+                    if (result.isSuccess) {
+                        _dashboardStats.value = result.getOrNull()
+                    } else {
+                        _dashboardError.value = result.exceptionOrNull()?.message ?: "Failed to load dashboard stats"
+                    }
+                } catch (e: Exception) {
+                    _dashboardError.value = e.message ?: "Network error loading dashboard stats"
+                } finally {
+                    _isLoadingDashboard.value = false
+                }
+            }
+        }
+
+        suspend fun getBranchDetail(branchId: String): Result<BranchDetailDto> {
+            return try {
+                userRepository.getBranchDetail(branchId)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+        fun createBranch(request: BranchCreateRequest, onSuccess: () -> Unit, onError: (String) -> Unit) {
+            viewModelScope.launch {
+                try {
+                    val result = userRepository.createBranch(request)
+                    if (result.isSuccess) {
+                        triggerEvent("Branch created successfully!")
+                        loadBranches()
+                        onSuccess()
+                    } else {
+                        val msg = result.exceptionOrNull()?.message ?: "Failed to create branch"
+                        triggerEvent(msg)
+                        onError(msg)
+                    }
+                } catch (e: Exception) {
+                    val msg = e.message ?: "Network error"
+                    triggerEvent(msg)
+                    onError(msg)
+                }
+            }
+        }
+
+        fun addInventoryItem(request: InventoryItemRequest, onSuccess: () -> Unit, onError: (String) -> Unit) {
+            viewModelScope.launch {
+                try {
+                    val result = userRepository.addInventoryItem(request)
+                    if (result.isSuccess) {
+                        triggerEvent("Inventory item added successfully!")
+                        loadInventory()
+                        onSuccess()
+                    } else {
+                        val msg = result.exceptionOrNull()?.message ?: "Failed to add item"
+                        triggerEvent(msg)
+                        onError(msg)
+                    }
+                } catch (e: Exception) {
+                    val msg = e.message ?: "Network error"
+                    triggerEvent(msg)
+                    onError(msg)
                 }
             }
         }
@@ -150,7 +289,6 @@ class MainViewModel
 
         fun logout() {
             sessionManager.clearSession()
-            // The flow collection in init will automatically handle updating the state to Unauthenticated
         }
         
         fun setAuthenticated(userId: String? = null) {

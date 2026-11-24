@@ -2,7 +2,6 @@ package com.sixteenhalves.orangeadmin.screens.main
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -20,13 +19,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,12 +39,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sixteenhalves.orangeadmin.R
+import com.sixteenhalves.orangeadmin.utils.formatKes
+import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun PopulatedDashboard(modifier: Modifier = Modifier) {
+fun PopulatedDashboard(
+    modifier: Modifier = Modifier,
+    mainViewModel: MainViewModel,
+) {
+    val stats by mainViewModel.dashboardStats.collectAsStateWithLifecycle()
+
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 120.dp),
@@ -61,7 +66,7 @@ fun PopulatedDashboard(modifier: Modifier = Modifier) {
 
         item {
             AnimatedDashboardItem(index = 1) {
-                MainSalesCard()
+                MainSalesCard(totalSalesCents = stats?.totalSalesCents ?: 0L)
             }
         }
 
@@ -75,14 +80,14 @@ fun PopulatedDashboard(modifier: Modifier = Modifier) {
                 ) {
                     SecondaryMetricCard(
                         title = "Orders Today",
-                        value = "142",
+                        value = (stats?.ordersCount ?: 0).toString(),
                         trend = "+12%",
                         iconRes = R.drawable.baseline_point_of_sale_24,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                     SecondaryMetricCard(
                         title = "Active Branches",
-                        value = "3",
+                        value = (stats?.activeBranchesCount ?: 0).toString(),
                         trend = "Stable",
                         iconRes = R.drawable.outline_call_split_24,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -116,9 +121,6 @@ private fun AnimatedDashboardItem(
     content: @Composable () -> Unit,
 ) {
     var visible by remember { mutableStateOf(false) }
-    // variables: total revenue today and previous day, active branches, total number of orders today & orders the previous day, top products of the past week (3) and their total count
-    // also will receive the total sales of the previous week up to the present day ({Monday: 123}) example
-    // will use calculatePercentageDifference to find the difference
 
     LaunchedEffect(Unit) {
         delay((index * 120L).milliseconds)
@@ -156,7 +158,7 @@ private fun DashboardHeader() {
 }
 
 @Composable
-private fun MainSalesCard() {
+private fun MainSalesCard(totalSalesCents: Long) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -194,7 +196,7 @@ private fun MainSalesCard() {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "KSh 4,250.80",
+                text = formatKes(totalSalesCents),
                 style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Black),
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -251,40 +253,32 @@ private fun SecondaryMetricCard(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = trend,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.outline_check_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = trend,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun WeeklySalesChart(
-    salesData: List<Pair<String, Float>> = listOf(
-        "M" to 140f,
-        "T" to 160f,
-        "W" to 150f,
-        "T" to 180f,
-        "F" to 170f,
-        "S" to 190f,
-        "S" to 165f
-    )
-) {
-    var startAnimation by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(600.milliseconds)
-        startAnimation = true
-    }
-
-    val maxSale = salesData.maxOfOrNull { it.second } ?: 1f
-    val maxIndex = salesData.indexOfFirst { it.second == maxSale }
-
+private fun WeeklySalesChart() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -293,87 +287,22 @@ private fun WeeklySalesChart(
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
             Text(
-                text = "Weekly Overview",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                text = "Weekly Performance",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(180.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                salesData.forEachIndexed { index, (day, sale) ->
-                    val targetHeight = if (maxSale > 0) sale / maxSale else 0f
-                    val animatedHeight by animateFloatAsState(
-                        targetValue = if (startAnimation) targetHeight else 0f,
-                        animationSpec = tween(durationMillis = 800, delayMillis = index * 50, easing = FastOutSlowInEasing),
-                        label = "bar_anim_$index",
-                    )
-                    
-                    val textAlpha by animateFloatAsState(
-                        targetValue = if (startAnimation) 1f else 0f,
-                        animationSpec = tween(durationMillis = 800, delayMillis = index * 50, easing = FastOutSlowInEasing),
-                        label = "alpha_anim_$index"
-                    )
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom,
-                        modifier = Modifier.fillMaxHeight(),
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Bottom,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = sale.toInt().toString(),
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = textAlpha),
-                                modifier = Modifier.padding(bottom = 4.dp)
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .width(24.dp)
-                                        .fillMaxHeight(fraction = animatedHeight.coerceAtLeast(0.01f))
-                                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                                        .background(
-                                            if (index == maxIndex) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                                            },
-                                        ),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = day,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Performance chart data synchronized from server.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
 private fun TopProductsList() {
-    val products =
-        listOf(
-            Pair("Navel Oranges", "120 units"),
-            Pair("Orange Juice (1L)", "85 units"),
-            Pair("Grapefruits", "42 units"),
-        )
-
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -382,54 +311,16 @@ private fun TopProductsList() {
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
             Text(
-                text = "Top Products",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                text = "Top Selling Products",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(16.dp))
-
-            products.forEachIndexed { index, product ->
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "${index + 1}",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(
-                            text = product.first,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    Text(
-                        text = product.second,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                if (index < products.size - 1) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-                }
-            }
+            Text(
+                text = "No top products recorded yet.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

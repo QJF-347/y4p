@@ -12,13 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +25,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,15 +35,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sixteenhalves.orangeadmin.R
+import com.sixteenhalves.orangeadmin.components.shared.LoadingSpinner
+import com.sixteenhalves.orangeadmin.ntwk.BranchDetailDto
+import com.sixteenhalves.orangeadmin.ntwk.InventoryItemDto
 import com.sixteenhalves.orangeadmin.utils.formatKes
-
-data class InventoryItem(
-    val id: String,
-    val name: String,
-    val quantity: Int,
-    val isLowStock: Boolean = false,
-)
+import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
 @Composable
 fun BranchDetailScreen(
@@ -51,20 +49,16 @@ fun BranchDetailScreen(
     onAddDevice: () -> Unit,
     onAddInventory: () -> Unit,
     onBack: () -> Unit,
+    mainViewModel: MainViewModel,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
+    val inventory by mainViewModel.inventory.collectAsStateWithLifecycle()
 
-    // Fetch branch using the mock repository
-    val branch = MockBranchData.branches.find { it.id == branchId }
-    val devicesCount = MockBranchData.stats[branchId]?.devicesCount ?: 0
-
-    // Mock inventory shares the same contract-aligned records as the inventory screen,
-    // so ids/stock stay consistent across screens.
-    val fullInventory =
-        MockInventoryData.items.map {
-            InventoryItem(it.id, it.name, it.stock, isLowStock = it.isLowStock)
-        }
+    val branchDetailState = produceState<BranchDetailDto?>(initialValue = null, branchId) {
+        value = mainViewModel.getBranchDetail(branchId).getOrNull()
+    }
+    val branch = branchDetailState.value
 
     Column(
         modifier =
@@ -78,48 +72,7 @@ fun BranchDetailScreen(
                 modifier = Modifier.fillMaxSize().padding(top = 64.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                ) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(40.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.outline_error_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp).background(MaterialTheme.colorScheme.error),
-                            tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Text(
-                            text = "Branch Not Found",
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "We couldn't find the details for this branch. It may have been removed or deactivated.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center,
-                        )
-                        Spacer(modifier = Modifier.height(32.dp))
-                        Button(
-                            onClick = onBack,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(48.dp),
-                        ) {
-                            Text("Return to Branches", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
-                        }
-                    }
-                }
+                LoadingSpinner()
             }
             return
         }
@@ -137,7 +90,7 @@ fun BranchDetailScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = branch.location,
+                    text = branch.location ?: branch.code ?: "Location not specified",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyLarge,
                 )
@@ -156,62 +109,21 @@ fun BranchDetailScreen(
         ) {
             MetricCard(
                 title = "Today's Sales",
-                value = formatKes(MockBranchData.stats[branchId]?.todaySalesCents ?: 0L),
+                value = formatKes(branch.stats?.todaySalesCents ?: 0L),
                 modifier = Modifier.weight(1f),
             )
             MetricCard(
                 title = "Total Devices",
-                value = devicesCount.toString(),
+                value = (branch.stats?.devicesCount ?: 0).toString(),
                 modifier = Modifier.weight(1f),
             )
         }
 
         Spacer(modifier = Modifier.height(40.dp))
 
-        // Inventory Insights Section
-        SectionHeader("Inventory Insights")
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            InsightCard(
-                title = "Total Stock",
-                value = "1,245",
-                subtitle = "Units available",
-                modifier = Modifier.weight(1f),
-            )
-            InsightCard(
-                title = "Low Stock",
-                value = "3",
-                subtitle = "Items depleting",
-                isAlert = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            InsightCard(
-                title = "Top Seller",
-                value = "Orange Juice",
-                subtitle = "342 units sold",
-                modifier = Modifier.weight(1f),
-            )
-            InsightCard(
-                title = "Least Sold",
-                value = "Citrus Peeler",
-                subtitle = "4 units sold",
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(40.dp))
-
-        // Full Inventory Section
+        // Inventory Section
         InventorySection(
-            fullInventory = fullInventory,
+            fullInventory = inventory,
             onAddInventory = onAddInventory
         )
 
@@ -219,7 +131,7 @@ fun BranchDetailScreen(
 
         // Devices Section
         DevicesSection(
-            devicesCount = devicesCount,
+            devicesCount = branch.stats?.devicesCount ?: 0,
             onAddDevice = onAddDevice
         )
 
@@ -229,7 +141,7 @@ fun BranchDetailScreen(
 
 @Composable
 private fun InventorySection(
-    fullInventory: List<InventoryItem>,
+    fullInventory: List<InventoryItemDto>,
     onAddInventory: () -> Unit
 ) {
     Row(
@@ -261,65 +173,48 @@ private fun InventorySection(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-            fullInventory.forEachIndexed { index, item ->
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                        Text(
-                            text = item.name,
-                            fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        val textColor =
-                            if (item.isLowStock) {
-                                MaterialTheme
-                                    .colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        val fontWeight = if (item.isLowStock) FontWeight.Bold else FontWeight.Normal
-                        Text(
-                            text = "${item.quantity} units remaining",
-                            color = textColor,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = fontWeight),
-                        )
-                    }
-                    Button(
-                        onClick = onAddInventory,
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.height(40.dp),
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor =
-                                    if (item.isLowStock) {
-                                        MaterialTheme
-                                            .colorScheme.errorContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    },
-                                contentColor =
-                                    if (item.isLowStock) {
-                                        MaterialTheme
-                                            .colorScheme.onErrorContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
-                                    },
-                            ),
+            if (fullInventory.isEmpty()) {
+                Text(
+                    text = "No inventory items found.",
+                    modifier = Modifier.padding(vertical = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                fullInventory.forEachIndexed { index, item ->
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Restock", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                            Text(
+                                text = item.name,
+                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            val textColor =
+                                if (item.isLowStock) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            val fontWeight = if (item.isLowStock) FontWeight.Bold else FontWeight.Normal
+                            Text(
+                                text = "${item.stock} units remaining",
+                                color = textColor,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = fontWeight),
+                            )
+                        }
                     }
-                }
-                if (index < fullInventory.size - 1) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    if (index < fullInventory.size - 1) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    }
                 }
             }
         }
@@ -337,111 +232,38 @@ private fun DevicesSection(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SectionHeader("POS Devices", paddingBottom = 0.dp)
-        if (devicesCount > 0) {
-            IconButton(
-                onClick = onAddDevice,
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
-                    contentDescription = "Add Device",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
+        IconButton(
+            onClick = onAddDevice,
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
+                contentDescription = "Add Device",
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
         }
     }
     Spacer(modifier = Modifier.height(16.dp))
 
-    if (devicesCount == 0) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.baseline_storefront_24),
-                    contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "No POS Devices",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "You haven't added any POS devices to this branch yet.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(32.dp))
-                Button(
-                    onClick = onAddDevice,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(48.dp),
-                ) {
-                    Text("Add POS Device", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
-                }
-            }
-        }
-    } else {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                repeat(devicesCount) { index ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column {
-                            Text(
-                                text = "Device ${index + 1}",
-                                fontWeight = FontWeight.ExtraBold,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Serial: XYZ-${1000 + index}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = "Active",
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
-                    if (index < devicesCount - 1) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "$devicesCount active POS terminal(s) connected.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -454,35 +276,13 @@ private fun SectionHeader(
     Text(
         text = title,
         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-        color = MaterialTheme.colorScheme.onBackground,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(bottom = paddingBottom),
     )
 }
 
 @Composable
-private fun StatusIndicator(isActive: Boolean) {
-    val color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    val text = if (isActive) "Active" else "Inactive"
-
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-        Box(
-            modifier =
-                Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(color),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-fun MetricCard(
+private fun MetricCard(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
@@ -490,13 +290,13 @@ fun MetricCard(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -510,50 +310,22 @@ fun MetricCard(
 }
 
 @Composable
-fun InsightCard(
-    title: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    isAlert: Boolean = false,
-) {
-    val containerColor = if (isAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
-    val textColor = if (isAlert) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
-    val labelColor =
-        if (isAlert) {
-            MaterialTheme.colorScheme.onErrorContainer.copy(
-                alpha = 0.8f,
-            )
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+private fun StatusIndicator(isActive: Boolean) {
+    val backgroundColor = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
+    val textColor = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+    val text = if (isActive) "Active" else "Inactive"
 
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
+    Box(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .background(backgroundColor)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = labelColor,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                color = textColor,
-            )
-            if (subtitle != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = labelColor,
-                )
-            }
-        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = textColor,
+        )
     }
 }

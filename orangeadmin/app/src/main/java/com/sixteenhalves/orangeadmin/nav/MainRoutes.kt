@@ -98,6 +98,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
         MainAppShell(backStack = backStack, mainViewModel = mainViewModel) {
             AddInventoryItemScreen(
                 onBack = { backStack.removeLastOrNull() },
+                mainViewModel = mainViewModel,
             )
         }
     }
@@ -107,6 +108,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
             BranchesScreen(
                 onNewBranch = { backStack.add(BranchRoutes.Name) },
                 onBranchClick = { branchId -> backStack.add(BranchRoutes.Detail(branchId)) },
+                mainViewModel = mainViewModel,
             )
         }
     }
@@ -152,6 +154,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
                 onAddDevice = { backStack.add(BranchRoutes.Device) },
                 onAddInventory = { backStack.add(BranchRoutes.AddInventory(route.branchId)) },
                 onBack = { backStack.removeLastOrNull() },
+                mainViewModel = mainViewModel,
             )
         }
     }
@@ -160,7 +163,8 @@ fun EntryProviderScope<AppRoute>.mainGraph(
             BranchAddInventoryScreen(
                 branchId = route.branchId,
                 onBack = { backStack.removeLastOrNull() },
-                onAddNewItem = { backStack.add(InventoryRoutes.AddNewItem) }
+                onAddNewItem = { backStack.add(InventoryRoutes.AddNewItem) },
+                mainViewModel = mainViewModel,
             )
         }
     }

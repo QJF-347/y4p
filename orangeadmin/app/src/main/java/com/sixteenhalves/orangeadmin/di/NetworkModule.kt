@@ -41,7 +41,7 @@ class NetworkModule {
     fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit =
         Retrofit
             .Builder()
-            .baseUrl("https://api.example.com/")
+            .baseUrl("https://y4p.onrender.com")
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
