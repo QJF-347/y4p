@@ -65,6 +65,11 @@ fun AppNav(
                         duration = SnackbarDuration.Long,
                     )
                 }
+                is EventManager.AppEvent.NavigateToEdit -> {
+                    if (backStack.lastOrNull() != AuthRoutes.EditInformation) {
+                        backStack.add(AuthRoutes.EditInformation)
+                    }
+                }
             }
         }
     }

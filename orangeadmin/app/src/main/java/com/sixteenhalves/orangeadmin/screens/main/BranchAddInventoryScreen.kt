@@ -39,20 +39,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sixteenhalves.orangeadmin.R
+import com.sixteenhalves.orangeadmin.ntwk.InventoryItemDto
+import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
 @Composable
 fun BranchAddInventoryScreen(
     branchId: String,
     onBack: () -> Unit,
     onAddNewItem: () -> Unit,
+    mainViewModel: MainViewModel,
     modifier: Modifier = Modifier,
 ) {
-    // We get the full mock inventory to display, sorted to show low stock first
-    val originalItems = remember { MockInventoryData.items.sortedBy { !it.isLowStock } }
+    val serverInventory by mainViewModel.inventory.collectAsStateWithLifecycle()
+    val originalItems = remember(serverInventory) { serverInventory.sortedBy { !it.isLowStock } }
 
     val quantities =
-        remember {
+        remember(originalItems) {
             androidx.compose.runtime.mutableStateMapOf<String, Int>().apply {
                 originalItems.forEach { put(it.id, it.stock) }
             }
@@ -129,13 +133,25 @@ fun BranchAddInventoryScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            items(displayItems, key = { it.id }) { item ->
-                AddInventoryCard(
-                    item = item,
-                    quantity = quantities[item.id] ?: item.stock,
-                    onQuantityChange = { quantities[item.id] = it },
-                    onDelete = { deletedItems.add(item.id) },
-                )
+            if (displayItems.isEmpty()) {
+                item {
+                    Text(
+                        text = "No inventory items available.",
+                        modifier = Modifier.padding(vertical = 32.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            } else {
+                items(displayItems, key = { it.id }) { item ->
+                    AddInventoryCard(
+                        item = item,
+                        quantity = quantities[item.id] ?: item.stock,
+                        onQuantityChange = { quantities[item.id] = it },
+                        onDelete = { deletedItems.add(item.id) },
+                    )
+                }
             }
         }
 
@@ -149,7 +165,6 @@ fun BranchAddInventoryScreen(
         ) {
             Button(
                 onClick = {
-                    // Trigger api to save changes
                     onBack()
                 },
                 modifier =
@@ -170,7 +185,7 @@ fun BranchAddInventoryScreen(
 
 @Composable
 private fun AddInventoryCard(
-    item: InventoryProduct,
+    item: InventoryItemDto,
     quantity: Int,
     onQuantityChange: (Int) -> Unit,
     onDelete: () -> Unit,

@@ -20,5 +20,7 @@ object EventManager {
         data class ShowEvent(
             val message: String,
         ) : AppEvent()
+
+        data object NavigateToEdit : AppEvent()
     }
 }

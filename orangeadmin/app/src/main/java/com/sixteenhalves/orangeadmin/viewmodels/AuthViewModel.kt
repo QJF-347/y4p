@@ -89,12 +89,16 @@ class AuthViewModel
                         triggerEvent("Account Successfully Created🎊")
                         _authApplicationState.value = ApplicationState.Authenticated()
                     } else {
-                        _authApplicationState.value = ApplicationState.Error("An error occurred; ${response.message()}")
+                        updatePassword("")
+                        _authApplicationState.value = ApplicationState.Idle
+                        triggerEvent("An error occurred; ${response.message()}")
+                        EventManager.triggerEvent(EventManager.AppEvent.NavigateToEdit)
                     }
                 } catch (e: Exception) {
-                    _authApplicationState.value = ApplicationState.Error("An error occurred while trying to create your account.")
-                } finally {
-                    updatePassword("0")
+                    updatePassword("")
+                    _authApplicationState.value = ApplicationState.Idle
+                    triggerEvent("An error occurred while trying to create your account.")
+                    EventManager.triggerEvent(EventManager.AppEvent.NavigateToEdit)
                 }
             }
         }
