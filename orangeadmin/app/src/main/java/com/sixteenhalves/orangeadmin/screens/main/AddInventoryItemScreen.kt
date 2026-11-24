@@ -56,7 +56,6 @@ fun AddInventoryItemScreen(
     var selectedBranch by remember(branches) { mutableStateOf(branches.firstOrNull()) }
 
     var itemName by remember { mutableStateOf("") }
-    var itemCategory by remember { mutableStateOf("") }
     var initialQuantity by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var branchExpanded by remember { mutableStateOf(false) }
@@ -178,19 +177,6 @@ fun AddInventoryItemScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Category",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        SharedTextField(
-                            value = itemCategory,
-                            onValueChange = { itemCategory = it },
-                            placeHolderText = "e.g. Fresh Produce",
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
                             text = "Initial Stock Quantity",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -230,7 +216,6 @@ fun AddInventoryItemScreen(
                         request = InventoryItemRequest(
                             branchId = branchId,
                             name = itemName,
-                            categoryId = itemCategory,
                             stockQuantity = qty,
                             priceCents = priceCents
                         ),

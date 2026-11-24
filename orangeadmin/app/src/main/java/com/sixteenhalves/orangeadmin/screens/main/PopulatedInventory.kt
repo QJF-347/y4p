@@ -76,7 +76,14 @@ fun PopulatedInventory(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(onClick = {onNavigateAddNewItem()}, colors = ButtonDefaults
+                Button(onClick = {
+                    val branches = mainViewModel.branches.value
+                    if (branches.isEmpty()) {
+                        mainViewModel.triggerEvent("Please create a branch first.")
+                    } else {
+                        onNavigateAddNewItem()
+                    }
+                }, colors = ButtonDefaults
                     .buttonColors(containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary)) {
                     Text("Add New Product(s)", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.bodySmall)
