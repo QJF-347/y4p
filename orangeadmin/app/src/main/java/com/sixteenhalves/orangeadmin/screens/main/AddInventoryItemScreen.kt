@@ -3,9 +3,9 @@ package com.sixteenhalves.orangeadmin.screens.main
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,16 +18,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,23 +39,42 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
-import com.sixteenhalves.orangeadmin.ntwk.InventoryItemRequest
+import com.sixteenhalves.orangeadmin.domain.Branch
+import com.sixteenhalves.orangeadmin.domain.UiState
+import com.sixteenhalves.orangeadmin.utils.InventoryInput
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddInventoryItemScreen(
-    onBack: () -> Unit,
     mainViewModel: MainViewModel,
+    initialBranchId: String? = null,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    canManage: Boolean = true,
 ) {
-    val branches by mainViewModel.branches.collectAsStateWithLifecycle()
-    var selectedBranch by remember(branches) { mutableStateOf(branches.firstOrNull()) }
-
     var itemName by remember { mutableStateOf("") }
+    var itemCategory by remember { mutableStateOf("") }
     var initialQuantity by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
-    var branchExpanded by remember { mutableStateOf(false) }
+    var selectedBranchId by remember { mutableStateOf(initialBranchId) }
+
+    val branchesState by mainViewModel.branches.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        mainViewModel.refreshBranches()
+    }
+
+    val branches: List<Branch> =
+        ((branchesState as? UiState.Ready)?.value ?: emptyList()).map { it.branch }
+    val selectedBranch: Branch? =
+        branches.firstOrNull { it.id == selectedBranchId } ?: branches.firstOrNull()
+
+    val priceCents = InventoryInput.priceCentsOrNull(price)
+    val parsedQuantity = InventoryInput.quantityOrDefault(initialQuantity)
+    val showPriceError = price.isNotBlank() && priceCents == null
+    val showQuantityError = initialQuantity.isNotBlank() && parsedQuantity == null
+    val formValid =
+        itemName.isNotBlank() && selectedBranch != null && priceCents != null && parsedQuantity != null
 
     Column(
         modifier =
@@ -110,6 +126,8 @@ fun AddInventoryItemScreen(
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
+            var branchExpanded by remember { mutableStateOf(false) }
+
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -129,23 +147,25 @@ fun AddInventoryItemScreen(
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        ExposedDropdownMenuBox(
+                        @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+                        androidx.compose.material3.ExposedDropdownMenuBox(
                             expanded = branchExpanded,
-                            onExpandedChange = { branchExpanded = it },
+                            onExpandedChange = { if (branches.isNotEmpty()) branchExpanded = it },
                         ) {
-                            OutlinedTextField(
+                            androidx.compose.material3.OutlinedTextField(
                                 value = selectedBranch?.name ?: "Select a Branch",
                                 onValueChange = {},
                                 readOnly = true,
                                 trailingIcon = {
-                                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = branchExpanded)
+                                    androidx.compose.material3.ExposedDropdownMenuDefaults
+                                        .TrailingIcon(expanded = branchExpanded)
                                 },
                                 modifier =
                                     Modifier
                                         .menuAnchor(androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                                         .fillMaxWidth(),
                             )
-                            ExposedDropdownMenu(
+                            androidx.compose.material3.DropdownMenu(
                                 expanded = branchExpanded,
                                 onDismissRequest = { branchExpanded = false },
                             ) {
@@ -153,12 +173,19 @@ fun AddInventoryItemScreen(
                                     DropdownMenuItem(
                                         text = { Text(branch.name) },
                                         onClick = {
-                                            selectedBranch = branch
+                                            selectedBranchId = branch.id
                                             branchExpanded = false
                                         },
                                     )
                                 }
                             }
+                        }
+                        if (branches.isEmpty()) {
+                            Text(
+                                text = "Create a branch first before adding products.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
                         }
                     }
 
@@ -177,63 +204,95 @@ fun AddInventoryItemScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Initial Stock Quantity",
+                            text = "Category (optional)",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SharedTextField(
+                            value = itemCategory,
+                            onValueChange = { itemCategory = it },
+                            placeHolderText = "e.g. Fresh Produce",
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Initial Quantity",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         SharedTextField(
                             value = initialQuantity,
                             onValueChange = { initialQuantity = it },
-                            placeHolderText = "e.g. 50",
+                            placeHolderText = "0",
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         )
+                        if (showQuantityError) {
+                            Text(
+                                text = "Enter a whole number, e.g. 24",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Price (Cents)",
+                            text = "Price (KES)",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         SharedTextField(
                             value = price,
                             onValueChange = { price = it },
-                            placeHolderText = "e.g. 150",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            placeHolderText = "0.00",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         )
+                        if (showPriceError) {
+                            Text(
+                                text = "Enter a price greater than zero, e.g. 120.50",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(24.dp),
+        ) {
             Button(
                 onClick = {
-                    val branchId = selectedBranch?.id ?: return@Button
-                    val qty = initialQuantity.toIntOrNull() ?: 0
-                    val priceCents = price.toLongOrNull() ?: 0L
-                    mainViewModel.addInventoryItem(
-                        request = InventoryItemRequest(
-                            branchId = branchId,
-                            name = itemName,
-                            stockQuantity = qty,
-                            priceCents = priceCents
-                        ),
-                        onSuccess = onBack,
-                        onError = {}
+                    val branch = selectedBranch ?: return@Button
+                    val cents = priceCents ?: return@Button
+                    val stock = parsedQuantity ?: return@Button
+                    mainViewModel.createProduct(
+                        branchId = branch.id,
+                        name = itemName.trim(),
+                        categoryName = itemCategory.trim().ifBlank { null },
+                        priceCents = cents,
+                        stock = stock,
+                        onCreated = onBack,
                     )
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(12.dp),
-                enabled = itemName.isNotBlank() && selectedBranch != null,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                enabled = canManage && formValid,
             ) {
                 Text(
-                    text = "Save Inventory Item",
+                    text = "Create Item",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }

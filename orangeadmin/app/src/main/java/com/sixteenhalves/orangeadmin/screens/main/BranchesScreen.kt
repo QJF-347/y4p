@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,147 +41,119 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sixteenhalves.orangeadmin.R
-import com.sixteenhalves.orangeadmin.components.shared.LoadingSpinner
-import com.sixteenhalves.orangeadmin.ntwk.BranchDto
+import com.sixteenhalves.orangeadmin.domain.Branch
+import com.sixteenhalves.orangeadmin.domain.BranchOverview
+import com.sixteenhalves.orangeadmin.domain.BranchStats
+import com.sixteenhalves.orangeadmin.domain.UiState
+import com.sixteenhalves.orangeadmin.utils.formatKes
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
 @Composable
 fun BranchesScreen(
+    mainViewModel: MainViewModel,
     onNewBranch: () -> Unit,
     onBranchClick: (String) -> Unit,
-    mainViewModel: MainViewModel,
     modifier: Modifier = Modifier,
+    canManage: Boolean = true,
 ) {
-    val branches by mainViewModel.branches.collectAsStateWithLifecycle()
-    val isLoading by mainViewModel.isLoadingBranches.collectAsStateWithLifecycle()
-    val error by mainViewModel.branchesError.collectAsStateWithLifecycle()
+    val state by mainViewModel.branches.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        mainViewModel.refreshBranches()
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNewBranch,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(16.dp),
-                icon = {
-                    Icon(
-                        painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
-                        contentDescription = null,
-                    )
-                },
-                text = {
-                    Text("Add Branch", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
-                }
-            )
+            if (canManage) {
+                ExtendedFloatingActionButton(
+                    onClick = onNewBranch,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(16.dp),
+                    icon = {
+                        Icon(
+                            painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
+                            contentDescription = null,
+                        )
+                    },
+                    text = {
+                        Text("Add Branch", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                    }
+                )
+            }
         },
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+        LazyColumn(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 120.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 120.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                item {
-                    Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                        Text(
-                            text = "Branches",
-                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Manage your store fronts and locations.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            item {
+                Column(modifier = Modifier.padding(bottom = 16.dp)) {
+                    Text(
+                        text = "Branches",
+                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Manage your store fronts and locations.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
+            }
 
-                if (error != null && branches.isEmpty()) {
+            when (val current = state) {
+                is UiState.Loading -> {
                     item {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text(text = error!!, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { mainViewModel.loadBranches() }) {
-                                Text("Retry")
-                            }
+                            CircularProgressIndicator()
                         }
                     }
-                } else if (branches.isEmpty() && !isLoading) {
+                }
+
+                is UiState.Failed -> {
                     item {
-                        EmptyBranchesState(onNewBranch = onNewBranch)
+                        BranchesErrorState(
+                            message = current.message,
+                            onRetry = { mainViewModel.refreshBranches() },
+                        )
                     }
-                } else {
-                    items(branches) { branch ->
+                }
+
+                is UiState.Empty -> {
+                    item {
+                        EmptyBranchesState(onNewBranch = onNewBranch, canManage = canManage)
+                    }
+                }
+
+                is UiState.Ready -> {
+                    items(current.value) { overview ->
                         BranchCard(
-                            branch = branch,
-                            onClick = { onBranchClick(branch.id) },
+                            branch = overview.branch,
+                            stats = overview.stats,
+                            onClick = { onBranchClick(overview.branch.id) },
                         )
                     }
                 }
             }
-
-            if (isLoading && branches.isEmpty()) {
-                LoadingSpinner()
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmptyBranchesState(onNewBranch: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 64.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(96.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.baseline_storefront_24),
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "No Branches Found",
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Create your first branch to start managing your store fronts.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(onClick = onNewBranch) {
-            Text("Add Branch")
         }
     }
 }
 
 @Composable
 private fun BranchCard(
-    branch: BranchDto,
+    branch: Branch,
+    stats: BranchStats,
     onClick: () -> Unit,
 ) {
     Card(
@@ -231,7 +205,7 @@ private fun BranchCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = branch.location ?: branch.code ?: "Location not specified",
+                            text = branch.location.ifBlank { branch.code },
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -257,12 +231,12 @@ private fun BranchCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 BranchMetric(
-                    label = "Store Code",
-                    value = branch.code ?: "N/A",
+                    label = "Today's Sales",
+                    value = formatKes(stats.todaySalesCents),
                 )
                 BranchMetric(
-                    label = "Status",
-                    value = if (branch.isActive) "Active" else "Inactive",
+                    label = "POS Devices",
+                    value = "${stats.devicesCount} Active",
                     alignment = Alignment.End,
                 )
             }
@@ -279,13 +253,13 @@ private fun BranchMetric(
     Column(horizontalAlignment = alignment) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
@@ -293,21 +267,111 @@ private fun BranchMetric(
 
 @Composable
 private fun StatusBadge(isActive: Boolean) {
-    val backgroundColor = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-    val textColor = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+    val containerColor = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val contentColor = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     val text = if (isActive) "Active" else "Inactive"
 
     Box(
         modifier =
             Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(backgroundColor)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .clip(RoundedCornerShape(8.dp))
+                .background(containerColor)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = textColor,
+            color = contentColor,
         )
+    }
+}
+
+@Composable
+private fun BranchesErrorState(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
+                Text("Try again")
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyBranchesState(
+    onNewBranch: () -> Unit,
+    canManage: Boolean,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.baseline_storefront_24),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = "No Branches Yet",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Add your store fronts here to manage them effectively.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            if (canManage) {
+                Button(
+                    onClick = onNewBranch,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text("Create New Branch", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                }
+            } else {
+                Text(
+                    text = "Ask an owner to create a branch.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
