@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.whoismacy.mainconsumapp.data.local.AppSettingsEntity
 import org.whoismacy.mainconsumapp.data.local.OrangeDatabase
+import org.whoismacy.mainconsumapp.ui.theme.ThemeMode
 import org.whoismacy.mainconsumapp.util.UuidV7
 
 data class DeviceSettings(
@@ -18,6 +19,7 @@ data class DeviceSettings(
     val cashierId: String,
     val cashierName: String,
     val lastServerVersion: Long,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
 )
 
 /**
@@ -30,6 +32,11 @@ class SettingsRepository(private val database: OrangeDatabase) {
 
     fun observe(): Flow<DeviceSettings?> =
         queries.select().asFlow().mapToOneOrNull(Dispatchers.Default).map { it?.toSettings() }
+
+    fun observeThemeMode(): Flow<ThemeMode> =
+        queries.select().asFlow().mapToOneOrNull(Dispatchers.Default).map { entity ->
+            ThemeMode.fromString(entity?.theme_mode)
+        }
 
     suspend fun current(): DeviceSettings? = withContext(Dispatchers.Default) {
         queries.select().executeAsOneOrNull()?.toSettings()
@@ -66,7 +73,14 @@ class SettingsRepository(private val database: OrangeDatabase) {
                 cashier_id = existing?.cashier_id ?: UuidV7.new(),
                 cashier_name = cashierName.trim(),
                 last_server_version = if (identityChanged) 0L else existing?.last_server_version ?: 0L,
+                theme_mode = existing?.theme_mode ?: ThemeMode.LIGHT.name,
             )
+        }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        withContext(Dispatchers.Default) {
+            queries.upsertThemeMode(mode.name)
         }
     }
 
@@ -83,4 +97,5 @@ private fun AppSettingsEntity.toSettings() = DeviceSettings(
     cashierId = cashier_id,
     cashierName = cashier_name,
     lastServerVersion = last_server_version,
+    themeMode = ThemeMode.fromString(theme_mode),
 )

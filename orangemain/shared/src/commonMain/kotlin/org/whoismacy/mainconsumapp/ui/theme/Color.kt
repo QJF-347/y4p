@@ -2,44 +2,45 @@ package org.whoismacy.mainconsumapp.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary - Orange
-val Orange10 = Color(0xFF2D1600)
-val Orange20 = Color(0xFF4A2800)
-val Orange30 = Color(0xFF6A3B00)
-val Orange40 = Color(0xFF8B5000)
-val Orange50 = Color(0xFFAD6600)
-val Orange60 = Color(0xFFD07E00)
-val Orange70 = Color(0xFFF09700)
-val Orange80 = Color(0xFFFFB94D)
-val Orange90 = Color(0xFFFFDDB3)
-val Orange95 = Color(0xFFFFEEDA)
-val Orange99 = Color(0xFFFFFBFF)
+// Primary - Vibrant Coral
+val Coral10 = Color(0xFF3D0900)
+val Coral20 = Color(0xFF651200)
+val Coral30 = Color(0xFF901E00)
+val Coral40 = Color(0xFFD84315)
+val Coral50 = Color(0xFFF4511E)
+val Coral60 = Color(0xFFFF7043)
+val Coral70 = Color(0xFFFF8A65)
+val Coral80 = Color(0xFFFFAB91)
+val Coral90 = Color(0xFFFFDBCF)
+val Coral95 = Color(0xFFFFF0EB)
+val Coral99 = Color(0xFFFFFBF9)
 
-// Secondary - Warm Brown
-val Brown10 = Color(0xFF2B1700)
-val Brown20 = Color(0xFF462A00)
-val Brown30 = Color(0xFF633E00)
-val Brown40 = Color(0xFF815300)
-val Brown50 = Color(0xFFA06900)
-val Brown60 = Color(0xFFC08000)
-val Brown70 = Color(0xFFE09800)
-val Brown80 = Color(0xFFFFB960)
-val Brown90 = Color(0xFFFFDDB0)
-val Brown95 = Color(0xFFFFEED8)
+// Secondary - Slate Blue
+val Slate10 = Color(0xFF0F172A)
+val Slate20 = Color(0xFF1E293B)
+val Slate30 = Color(0xFF334155)
+val Slate40 = Color(0xFF475569)
+val Slate50 = Color(0xFF64748B)
+val Slate60 = Color(0xFF94A3B8)
+val Slate70 = Color(0xFFCBD5E1)
+val Slate80 = Color(0xFF90A4AE)
+val Slate90 = Color(0xFFE2E8F0)
+val Slate95 = Color(0xFFF1F5F9)
+val Slate99 = Color(0xFFF8FAFC)
 
-// Tertiary - Warm Green (for success states, positive amounts)
-val Green10 = Color(0xFF002106)
-val Green20 = Color(0xFF003910)
-val Green30 = Color(0xFF00531B)
-val Green40 = Color(0xFF006E27)
-val Green50 = Color(0xFF008A33)
-val Green60 = Color(0xFF1FA74B)
-val Green70 = Color(0xFF48C264)
-val Green80 = Color(0xFF68DE7E)
-val Green90 = Color(0xFFA5F5AD)
-val Green95 = Color(0xFFC7FFD0)
+// Tertiary - Mint / Teal Accent (for money, positive status)
+val Teal10 = Color(0xFF00201A)
+val Teal20 = Color(0xFF00382E)
+val Teal30 = Color(0xFF005144)
+val Teal40 = Color(0xFF006B5B)
+val Teal50 = Color(0xFF008773)
+val Teal60 = Color(0xFF00A58E)
+val Teal70 = Color(0xFF33C5AA)
+val Teal80 = Color(0xFF5EDEC5)
+val Teal90 = Color(0xFF7FFBDD)
+val Teal95 = Color(0xFFC7FFEF)
 
-// Error - Red
+// Error - Crimson Red
 val Red10 = Color(0xFF410002)
 val Red20 = Color(0xFF690005)
 val Red30 = Color(0xFF93000A)
@@ -47,30 +48,62 @@ val Red40 = Color(0xFFBA1A1A)
 val Red80 = Color(0xFFFFB4AB)
 val Red90 = Color(0xFFFFDAD6)
 
-// Neutrals
-val Neutral10 = Color(0xFF1D1B16)
-val Neutral20 = Color(0xFF32302A)
-val Neutral30 = Color(0xFF494640)
-val Neutral40 = Color(0xFF615D57)
-val Neutral50 = Color(0xFF7A766F)
-val Neutral60 = Color(0xFF948F88)
-val Neutral70 = Color(0xFFAFAAA2)
-val Neutral80 = Color(0xFFCBC5BD)
-val Neutral90 = Color(0xFFE7E1D9)
-val Neutral95 = Color(0xFFF6F0E7)
-val Neutral99 = Color(0xFFFFFBFF)
+// Slate Neutrals
+val Neutral10 = Color(0xFF0F172A)
+val Neutral20 = Color(0xFF1E293B)
+val Neutral30 = Color(0xFF334155)
+val Neutral40 = Color(0xFF475569)
+val Neutral50 = Color(0xFF64748B)
+val Neutral60 = Color(0xFF94A3B8)
+val Neutral70 = Color(0xFFCBD5E1)
+val Neutral80 = Color(0xFFE2E8F0)
+val Neutral90 = Color(0xFFF1F5F9)
+val Neutral95 = Color(0xFFF8FAFC)
+val Neutral99 = Color(0xFFFFFFFF)
 
 // Neutral Variant
-val NeutralVariant10 = Color(0xFF201B13)
-val NeutralVariant20 = Color(0xFF362F27)
-val NeutralVariant30 = Color(0xFF4D463C)
-val NeutralVariant40 = Color(0xFF655D53)
-val NeutralVariant50 = Color(0xFF7F766B)
-val NeutralVariant60 = Color(0xFF999084)
-val NeutralVariant70 = Color(0xFFB4AA9E)
-val NeutralVariant80 = Color(0xFFD0C5B9)
-val NeutralVariant90 = Color(0xFFECE1D4)
-val NeutralVariant95 = Color(0xFFFBEFE2)
+val NeutralVariant10 = Color(0xFF182030)
+val NeutralVariant20 = Color(0xFF263248)
+val NeutralVariant30 = Color(0xFF3A4A63)
+val NeutralVariant40 = Color(0xFF526480)
+val NeutralVariant50 = Color(0xFF6B7E9C)
+val NeutralVariant60 = Color(0xFF8899B5)
+val NeutralVariant70 = Color(0xFFA6B6CF)
+val NeutralVariant80 = Color(0xFFCBD5E1)
+val NeutralVariant90 = Color(0xFFE2E8F0)
+val NeutralVariant95 = Color(0xFFF1F5F9)
 
-// Surface tint
-val SurfaceTint = Orange40
+// Pure Black & Dark Neutrals for Dark Mode
+val PureBlack = Color(0xFF000000)
+val DarkSurface = Color(0xFF000000)
+val DarkSurfaceVariant = Color(0xFF121212)
+val DarkOutline = Color(0xFF333333)
+val DarkOutlineVariant = Color(0xFF222222)
+
+// Surface Tint
+val SurfaceTint = Coral40
+
+// Backward compatibility alias constants if needed
+val Orange40 = Coral40
+val Orange80 = Coral80
+val Orange90 = Coral90
+val Orange99 = Coral99
+val Orange10 = Coral10
+val Orange20 = Coral20
+val Orange30 = Coral30
+
+val Brown40 = Slate40
+val Brown80 = Slate80
+val Brown90 = Slate90
+val Brown95 = Slate95
+val Brown10 = Slate10
+val Brown20 = Slate20
+val Brown30 = Slate30
+
+val Green40 = Teal40
+val Green80 = Teal80
+val Green90 = Teal90
+val Green95 = Teal95
+val Green10 = Teal10
+val Green20 = Teal20
+val Green30 = Teal30

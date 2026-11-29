@@ -2,6 +2,7 @@ package org.whoismacy.mainconsumapp.util
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -18,8 +19,8 @@ object DateTimeUtil {
     fun formatDisplay(dateTimeString: String): String {
         return try {
             val dateTime = LocalDateTime.parse(dateTimeString)
-            val day = dateTime.dayOfMonth.toString().padStart(2, '0')
-            val month = dateTime.monthNumber.toString().padStart(2, '0')
+            val day = dateTime.day.toString().padStart(2, '0')
+            val month = dateTime.month.number.toString().padStart(2, '0')
             val year = dateTime.year
             val hour = dateTime.hour
             val minute = dateTime.minute.toString().padStart(2, '0')
@@ -35,8 +36,8 @@ object DateTimeUtil {
     fun formatDate(dateTimeString: String): String {
         return try {
             val dateTime = LocalDateTime.parse(dateTimeString)
-            val day = dateTime.dayOfMonth.toString().padStart(2, '0')
-            val month = dateTime.monthNumber.toString().padStart(2, '0')
+            val day = dateTime.day.toString().padStart(2, '0')
+            val month = dateTime.month.number.toString().padStart(2, '0')
             val year = dateTime.year
             "$day/$month/$year"
         } catch (e: Exception) {

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -188,14 +189,14 @@ fun CheckoutScreen(
                             onClick = { viewModel.setPaymentMethod(PaymentMethod.CASH) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("💵 CASH")
+                            Text("CASH")
                         }
                     } else {
                         OutlinedButton(
                             onClick = { viewModel.setPaymentMethod(PaymentMethod.CASH) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("💵 CASH")
+                            Text("CASH")
                         }
                     }
                     
@@ -205,14 +206,14 @@ fun CheckoutScreen(
                             onClick = { viewModel.setPaymentMethod(PaymentMethod.MPESA) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("📱 M-PESA")
+                            Text("M-PESA")
                         }
                     } else {
                         OutlinedButton(
                             onClick = { viewModel.setPaymentMethod(PaymentMethod.MPESA) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("📱 M-PESA")
+                            Text("M-PESA")
                         }
                     }
 
@@ -222,228 +223,254 @@ fun CheckoutScreen(
                             onClick = { viewModel.setPaymentMethod(PaymentMethod.SPLIT) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("💵+📱 SPLIT")
+                            Text("SPLIT")
                         }
                     } else {
                         OutlinedButton(
                             onClick = { viewModel.setPaymentMethod(PaymentMethod.SPLIT) },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("💵+📱 SPLIT")
+                            Text("SPLIT")
                         }
                     }
                 }
                 
                 Spacer(modifier = Modifier.height(24.dp))
-                
-                if (state.selectedPaymentMethod == PaymentMethod.CASH) {
-                    Text("Amount Received:", style = MaterialTheme.typography.bodyLarge)
-                    
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Text(
-                            text = if (state.amountReceivedText.isEmpty()) "KES 0.00" else "KES ${state.amountReceivedText}",
-                            style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    
-                    NumPad(
-                        onNumberClick = { char ->
-                            if (char == "." && state.amountReceivedText.contains(".")) return@NumPad
-                            viewModel.onAmountReceivedChanged(state.amountReceivedText + char)
-                        },
-                        onClearClick = { viewModel.onAmountReceivedChanged("") },
-                        onBackspaceClick = {
-                            if (state.amountReceivedText.isNotEmpty()) {
-                                viewModel.onAmountReceivedChanged(state.amountReceivedText.dropLast(1))
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(0.8f)
-                    )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                when (state.selectedPaymentMethod) {
+                    PaymentMethod.CASH -> {
+                        Text("Amount Received:", style = MaterialTheme.typography.bodyLarge)
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor =
-                                if (canCompleteCash) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.errorContainer
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                         ) {
                             Text(
-                                text = if (canCompleteCash) "Change" else "Short by",
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                            Text(
-                                text = CurrencyFormatter.format(if (canCompleteCash) change else shortfall),
+                                text = if (state.amountReceivedText.isEmpty()) "KES 0.00" else "KES ${state.amountReceivedText}",
                                 style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                textAlign = TextAlign.Center
                             )
                         }
-                    }
-                } else if (state.selectedPaymentMethod == PaymentMethod.MPESA) {
-                    // M-PESA Integration
-                    Text("Enter Customer Phone Number for STK Push:", style = MaterialTheme.typography.bodyLarge)
-                    
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Text(
-                            text = state.phoneNumberText.ifEmpty { "07..." },
-                            style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    if (state.isProcessing) {
-                        CircularProgressIndicator(modifier = Modifier.padding(16.dp))
-                    } else {
                         NumPad(
                             onNumberClick = { char ->
-                                if (char != ".") viewModel.onPhoneNumberChanged(state.phoneNumberText + char)
+                                if (char == "." && state.amountReceivedText.contains(".")) return@NumPad
+                                viewModel.onAmountReceivedChanged(state.amountReceivedText + char)
                             },
-                            onClearClick = { viewModel.onPhoneNumberChanged("") },
+                            onClearClick = { viewModel.onAmountReceivedChanged("") },
                             onBackspaceClick = {
-                                if (state.phoneNumberText.isNotEmpty()) {
-                                    viewModel.onPhoneNumberChanged(state.phoneNumberText.dropLast(1))
+                                if (state.amountReceivedText.isNotEmpty()) {
+                                    viewModel.onAmountReceivedChanged(state.amountReceivedText.dropLast(1))
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(0.8f)
                         )
-                    }
-                    
-                    state.paymentStatus?.let {
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = it, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(
+                                containerColor =
+                                    if (canCompleteCash) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.errorContainer
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = if (canCompleteCash) "Change" else "Short by",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    text = CurrencyFormatter.format(if (canCompleteCash) change else shortfall),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
-                    
-                    state.paymentError?.let {
+                    PaymentMethod.MPESA -> {
+                        // M-PESA Integration
+                        Text(
+                            "Enter Customer Phone Number for STK Push:",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Text(
+                                text = state.phoneNumberText.ifEmpty { "07..." },
+                                style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                    }
-                } else {
-                    // Split tender: cash now, M-PESA for the remainder.
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        if (state.splitInputIsCash) {
-                            Button(onClick = { viewModel.toggleSplitInputSide() }, modifier = Modifier.weight(1f)) {
-                                Text("💵 Enter cash")
-                            }
-                            OutlinedButton(onClick = { viewModel.toggleSplitInputSide() }, modifier = Modifier.weight(1f)) {
-                                Text("📱 Enter M-PESA amount")
-                            }
+
+                        if (state.isProcessing) {
+                            CircularProgressIndicator(modifier = Modifier.padding(16.dp))
                         } else {
-                            OutlinedButton(onClick = { viewModel.toggleSplitInputSide() }, modifier = Modifier.weight(1f)) {
-                                Text("💵 Enter cash")
-                            }
-                            Button(onClick = { viewModel.toggleSplitInputSide() }, modifier = Modifier.weight(1f)) {
-                                Text("📱 Enter M-PESA amount")
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text(
-                                text = if (state.splitInputIsCash) "Cash" else "M-PESA",
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                            Text(
-                                text = if (state.splitCashText.isEmpty()) "KES 0.00"
-                                else CurrencyFormatter.format(if (state.splitInputIsCash) splitCash else splitMpesa),
-                                style = MaterialTheme.typography.headlineMedium
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = if (state.splitInputIsCash)
-                                    "M-PESA for the remainder: ${CurrencyFormatter.format(splitMpesa)}"
-                                else
-                                    "Cash for the remainder: ${CurrencyFormatter.format(splitCash)}",
-                                style = MaterialTheme.typography.bodyMedium
+                            NumPad(
+                                onNumberClick = { char ->
+                                    if (char != ".") viewModel.onPhoneNumberChanged(state.phoneNumberText + char)
+                                },
+                                onClearClick = { viewModel.onPhoneNumberChanged("") },
+                                onBackspaceClick = {
+                                    if (state.phoneNumberText.isNotEmpty()) {
+                                        viewModel.onPhoneNumberChanged(state.phoneNumberText.dropLast(1))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(0.8f)
                             )
                         }
+
+                        state.paymentStatus?.let {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(text = it, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+                        }
+
+                        state.paymentError?.let {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(text = it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                        }
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    if (state.isProcessing) {
-                        CircularProgressIndicator(modifier = Modifier.padding(16.dp))
-                    } else {
-                        NumPad(
-                            onNumberClick = { char ->
-                                if (char == "." && state.splitCashText.contains(".")) return@NumPad
-                                // Typing on the M-PESA side also updates the cash leg it implies.
-                                val base = state.splitCashText
-                                val next = base + char
-                                val typed = next.toDoubleOrNull() ?: 0.0
-                                val newCash = if (state.splitInputIsCash) typed else (totalAmount - typed).coerceAtLeast(0.0)
-                                viewModel.onSplitCashChanged(if (newCash <= 0.0 && !state.splitInputIsCash) "" else formatSplitAmount(newCash))
-                            },
-                            onClearClick = { viewModel.onSplitCashChanged("") },
-                            onBackspaceClick = {
-                                if (state.splitCashText.isNotEmpty()) {
-                                    viewModel.onSplitCashChanged(state.splitCashText.dropLast(1))
+                    else -> {
+                        // Split tender: cash now, M-PESA for the remainder.
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            if (state.splitInputIsCash) {
+                                Button(
+                                    onClick = { viewModel.toggleSplitInputSide() },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("💵 Enter cash")
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth(0.8f)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Customer's M-PESA number:", style = MaterialTheme.typography.bodyLarge)
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        Text(
-                            text = state.phoneNumberText.ifEmpty { "07..." },
-                            style = MaterialTheme.typography.headlineSmall,
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    if (!state.isProcessing) {
-                        NumPad(
-                            onNumberClick = { char ->
-                                if (char != ".") viewModel.onPhoneNumberChanged(state.phoneNumberText + char)
-                            },
-                            onClearClick = { viewModel.onPhoneNumberChanged("") },
-                            onBackspaceClick = {
-                                if (state.phoneNumberText.isNotEmpty()) {
-                                    viewModel.onPhoneNumberChanged(state.phoneNumberText.dropLast(1))
+                                OutlinedButton(
+                                    onClick = { viewModel.toggleSplitInputSide() },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("📱 Enter M-PESA amount")
                                 }
-                            },
-                            modifier = Modifier.fillMaxWidth(0.8f)
-                        )
-                    }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { viewModel.toggleSplitInputSide() },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("💵 Enter cash")
+                                }
+                                Button(
+                                    onClick = { viewModel.toggleSplitInputSide() },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("📱 Enter M-PESA amount")
+                                }
+                            }
+                        }
 
-                    state.paymentStatus?.let {
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = it, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
-                    }
-                    state.paymentError?.let {
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                Text(
+                                    text = if (state.splitInputIsCash) "Cash" else "M-PESA",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Text(
+                                    text = if (state.splitCashText.isEmpty()) "KES 0.00"
+                                    else CurrencyFormatter.format(if (state.splitInputIsCash) splitCash else splitMpesa),
+                                    style = MaterialTheme.typography.headlineMedium
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = if (state.splitInputIsCash)
+                                        "M-PESA for the remainder: ${CurrencyFormatter.format(splitMpesa)}"
+                                    else
+                                        "Cash for the remainder: ${CurrencyFormatter.format(splitCash)}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+
+                        if (state.isProcessing) {
+                            CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+                        } else {
+                            NumPad(
+                                onNumberClick = { char ->
+                                    if (char == "." && state.splitCashText.contains(".")) return@NumPad
+                                    // Typing on the M-PESA side also updates the cash leg it implies.
+                                    val base = state.splitCashText
+                                    val next = base + char
+                                    val typed = next.toDoubleOrNull() ?: 0.0
+                                    val newCash =
+                                        if (state.splitInputIsCash) typed else (totalAmount - typed).coerceAtLeast(
+                                            0.0
+                                        )
+                                    viewModel.onSplitCashChanged(
+                                        if (newCash <= 0.0 && !state.splitInputIsCash) "" else formatSplitAmount(
+                                            newCash
+                                        )
+                                    )
+                                },
+                                onClearClick = { viewModel.onSplitCashChanged("") },
+                                onBackspaceClick = {
+                                    if (state.splitCashText.isNotEmpty()) {
+                                        viewModel.onSplitCashChanged(state.splitCashText.dropLast(1))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(0.8f)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Customer's M-PESA number:", style = MaterialTheme.typography.bodyLarge)
+                        Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                        ) {
+                            Text(
+                                text = state.phoneNumberText.ifEmpty { "07..." },
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        if (!state.isProcessing) {
+                            NumPad(
+                                onNumberClick = { char ->
+                                    if (char != ".") viewModel.onPhoneNumberChanged(state.phoneNumberText + char)
+                                },
+                                onClearClick = { viewModel.onPhoneNumberChanged("") },
+                                onBackspaceClick = {
+                                    if (state.phoneNumberText.isNotEmpty()) {
+                                        viewModel.onPhoneNumberChanged(state.phoneNumberText.dropLast(1))
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(0.8f)
+                            )
+                        }
+
+                        state.paymentStatus?.let {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(text = it, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+                        }
+                        state.paymentError?.let {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(text = it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                        }
                     }
                 }
 
@@ -483,7 +510,7 @@ fun CheckoutScreen(
         }
     }
 }
-/** Renders a split amount as a plain decimal string the cash keypad can edit. */
+
 private fun formatSplitAmount(amount: Double): String {
     val cents = (amount * 100).roundToLong()
     if (cents <= 0L) return ""
