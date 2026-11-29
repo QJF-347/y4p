@@ -79,6 +79,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             api(libs.kotlinx.datetime)
             implementation(libs.navigation.compose)
+            implementation(compose.components.resources)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

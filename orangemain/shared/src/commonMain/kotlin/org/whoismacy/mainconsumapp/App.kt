@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -13,12 +16,16 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -33,8 +40,11 @@ import orangemain.shared.generated.resources.inventory
 import orangemain.shared.generated.resources.shopping_cart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import orangemain.shared.generated.resources.bedtime
+import orangemain.shared.generated.resources.clear_day
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
+import org.whoismacy.mainconsumapp.data.repository.SettingsRepository
 import org.whoismacy.mainconsumapp.data.sync.SyncService
 import org.whoismacy.mainconsumapp.ui.navigation.Route
 import org.whoismacy.mainconsumapp.ui.screens.checkout.CheckoutScreen
@@ -42,12 +52,17 @@ import org.whoismacy.mainconsumapp.ui.screens.history.HistoryScreen
 import org.whoismacy.mainconsumapp.ui.screens.pos.PosScreen
 import org.whoismacy.mainconsumapp.ui.screens.products.ProductsScreen
 import org.whoismacy.mainconsumapp.ui.screens.setup.SetupScreen
-import org.whoismacy.mainconsumapp.ui.theme.OrangeTheme
+import org.whoismacy.mainconsumapp.ui.theme.AppTheme
+import org.whoismacy.mainconsumapp.ui.theme.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App() {
-    OrangeTheme {
+    val settingsRepository: SettingsRepository = koinInject()
+    val themeMode by settingsRepository.observeThemeMode().collectAsState(initial = ThemeMode.LIGHT)
+    val appScope = rememberCoroutineScope()
+
+    AppTheme(themeMode = themeMode) {
         Surface(modifier = Modifier.fillMaxSize()) {
             val navController = rememberNavController()
             val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -99,13 +114,48 @@ fun App() {
                 topBar = {
                     if (isTopLevelRoute) {
                         TopAppBar(
-                            title = { Text("Orange POS") },
+                            title = {
+                                Text(
+                                    text = "Orange Main",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                titleContentColor = MaterialTheme.colorScheme.onSurface
+                            ),
                             actions = {
+                                IconButton(
+                                    onClick = {
+                                        val nextMode = when (themeMode) {
+                                            ThemeMode.LIGHT -> ThemeMode.DARK
+                                            ThemeMode.DARK -> ThemeMode.LIGHT
+                                        }
+                                        appScope.launch {
+                                            settingsRepository.setThemeMode(nextMode)
+                                        }
+                                    }
+                                ) {
+                                    val icon = when (themeMode) {
+                                        ThemeMode.LIGHT -> Res.drawable.clear_day
+                                        ThemeMode.DARK -> Res.drawable.bedtime
+                                    }
+                                    Icon(painter = painterResource(icon), contentDescription = null)
+                                }
                                 TextButton(onClick = runManualSync) {
-                                    Text("Sync")
+                                    Text(
+                                        text = "Sync",
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                                 TextButton(onClick = { navController.navigate(Route.Setup) { launchSingleTop = true } }) {
-                                    Text("Device setup")
+                                    Text(
+                                        text = "Setup",
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
                             }
                         )
@@ -114,11 +164,19 @@ fun App() {
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 bottomBar = {
                     if (showBottomBar) {
-                        NavigationBar {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 6.dp
+                        ) {
                             NavigationBarItem(
                                 icon = { Icon(painterResource(Res.drawable.shopping_cart), contentDescription = "POS") },
-                                label = { Text("POS") },
+                                label = { Text("POS", fontWeight = FontWeight.SemiBold) },
                                 selected = currentDestination?.hierarchy?.any { it.hasRoute<Route.Pos>() } == true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                ),
                                 onClick = {
                                     navController.navigate(Route.Pos) {
                                         popUpTo(navController.graph.findStartDestination().route ?: "") {
@@ -131,8 +189,13 @@ fun App() {
                             )
                             NavigationBarItem(
                                 icon = { Icon(painterResource(Res.drawable.inventory), contentDescription = "Products") },
-                                label = { Text("Products") },
+                                label = { Text("Products", fontWeight = FontWeight.SemiBold) },
                                 selected = currentDestination?.hierarchy?.any { it.hasRoute<Route.Products>() } == true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                ),
                                 onClick = {
                                     navController.navigate(Route.Products) {
                                         popUpTo(navController.graph.findStartDestination().route ?: "") {
@@ -145,8 +208,13 @@ fun App() {
                             )
                             NavigationBarItem(
                                 icon = { Icon(painterResource(Res.drawable.history), contentDescription = "History") },
-                                label = { Text("History") },
+                                label = { Text("History", fontWeight = FontWeight.SemiBold) },
                                 selected = currentDestination?.hierarchy?.any { it.hasRoute<Route.History>() } == true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                ),
                                 onClick = {
                                     navController.navigate(Route.History) {
                                         popUpTo(navController.graph.findStartDestination().route ?: "") {

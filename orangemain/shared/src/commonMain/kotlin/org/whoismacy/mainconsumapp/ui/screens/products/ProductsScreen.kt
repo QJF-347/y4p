@@ -31,6 +31,7 @@ import orangemain.shared.generated.resources.search
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.whoismacy.mainconsumapp.data.model.Product
+import org.whoismacy.mainconsumapp.ui.components.SearchBar
 import org.whoismacy.mainconsumapp.util.CurrencyFormatter
 
 @Composable
@@ -39,14 +40,12 @@ fun ProductsScreen(
 ) {
     val state by viewModel.state.collectAsState()
 
-    Scaffold { innerPadding ->
+    Scaffold { _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .padding(16.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -61,18 +60,14 @@ fun ProductsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Search
-            OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = viewModel::onSearchQueryChanged,
+            SearchBar(query = state.searchQuery,
+                onQueryChange = viewModel::onSearchQueryChanged,
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search products...") },
-                leadingIcon = { Icon( painter = painterResource(Res.drawable.search), contentDescription = null) },
-                singleLine = true,
+                placeholder = "Search products...",
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            // Product count
+
             Text(
                 text = "${state.products.size} product${if (state.products.size != 1) "s" else ""}",
                 style = MaterialTheme.typography.bodySmall,
@@ -112,7 +107,6 @@ fun ProductsScreen(
     }
 }
 
-// ─── Product List Item ────────────────────────────────────────
 
 @Composable
 fun ProductItem(product: Product) {
@@ -124,7 +118,6 @@ fun ProductItem(product: Product) {
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Product info
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = product.name,
