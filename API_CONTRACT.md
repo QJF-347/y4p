@@ -46,7 +46,7 @@ Devices are provisioned by an admin and get their own long-lived credential.
 | Endpoint | Body / Notes |
 |---|---|
 | `POST /branches/{branch_id}/devices` | (Admin) `{name}` → `{device_id, device_code (4 chars A–Z0–9), device_token, branch_id}`. `device_code` is embedded in receipt numbers and immutable for the device's lifetime. |
-| `POST /devices/heartbeat` | (Device) `{app_version, outbox_pending}` → `{server_time, config:{...}}` — also validates the token. |
+| `POST /devices/heartbeat` | (Device) `{app_version?, outbox_pending}` → `{server_time, config:{...}}` — validates the token and refreshes `last_seen_at`. The POS sends one per sync cycle (launch, every 60s, manual Sync). |
 | `DELETE /devices/{device_id}` | (Admin) revoke. Further device calls → 401 `DEVICE_REVOKED`. |
 | `DELETE /devices/{device_id}/permanent` | (Owner) delete an **already revoked** device row; active → 409 `DEVICE_ACTIVE`. Sales keep the plain-text `device_id`, so history is unaffected. |
 
@@ -84,7 +84,7 @@ All admin endpoints require Bearer JWT. All mutations write an audit-log row.
 | `PATCH /products/{pid}` | Update non-stock fields. **Stock is not writable here** → 409 `USE_RESTOCK_ENDPOINT` (audit). |
 | `POST /products/{pid}/restock` | `{stock_quantity, reason}` — absolute set + audit row (v2 movement ledger). |
 | `DELETE /products/{pid}` | Soft delete. |
-| `GET /branches/{id}/devices` | List devices with `{device_id, name, device_code, is_revoked, last_seen_at}`. |
+| `GET /branches/{id}/devices` | List devices with `{device_id, name, device_code, is_revoked, last_seen_at, app_version}`. `last_seen_at` is refreshed by `/devices/heartbeat` and every device request; orangeadmin flags >24h or missing as stale. |
 | `GET /branches/{id}/sales` | Read-only drill-down `?from=&to=&payment_status=&cursor=`. |
 
 ### Stats / dashboard (read-only aggregates — never mutate entity tables)
@@ -96,6 +96,20 @@ All admin endpoints require Bearer JWT. All mutations write an audit-log row.
 
 This is what feeds orangeadmin's `BranchStats` / dashboard — the Branch entity itself stays lean
 (`DATA_CONTRACT.md` §2.1).
+
+### BI reports (read-only aggregates)
+
+Both accept `?days=N` (`1..90`, default `7`) and cover whole UTC days ending today (`from`
+inclusive, `to` exclusive = tomorrow 00:00 UTC). Only `PAID` sales are counted. Days without
+sales are zero-filled so charts stay aligned.
+
+| Method & path | Response sketch |
+|---|---|
+| `GET /branches/{id}/reports/sales-trend?days=7` | `{branch_id, branch_name, days, from, to, points: [{date: "YYYY-MM-DD", sales_total_cents, sales_count}]}` — one point per day. Branch-scoped (§1.3). |
+| `GET /reports/branch-comparison?days=7` | `{days, from, to, branches: [{branch_id, name, sales_total_cents, sales_count, low_stock_items, devices_count}]}` — sorted by revenue desc, filtered to the caller's branches. `low_stock_items` uses the shared `stock_quantity <= 5` threshold; `devices_count` counts non-revoked devices. |
+
+orangeadmin renders these as a Canvas bar chart (Sales Trends) and proportional bars
+(Branch Comparison).
 
 ---
 
@@ -147,8 +161,13 @@ Rules:
   for explicit admin restock; negative stock is accepted and flagged.
 - **Price drift**: if `sale_item.unit_price_cents` differs from the current product price, the sale is
   accepted and the result carries `"warning": "PRICE_DRIFT"`.
-- MPESA sales arrive with `payment_status=PENDING`; server ignores client-sent `PAID`/`mpesa_receipt` for
-  MPESA (canonical values returned). CASH/CARD sales may arrive `PAID`.
+- MPESA and SPLIT sales arrive with `payment_status=PENDING`; the server ignores client-sent `PAID`/`mpesa_receipt`
+  for both (canonical values returned). CASH/CARD sales may arrive `PAID`.
+- `cash_amount_cents` is required on sale rows (default `0`) and immutable once stored: a replay whose value
+  differs → `SALE_IMMUTABLE`. A new `SPLIT` sale is rejected with `SPLIT_AMOUNT_INVALID` unless
+  `0 < cash_amount_cents < total_amount_cents`, the M-Pesa remainder is `>= 100` cents and a whole number of
+  KES (`remainder % 100 == 0`), `amount_received_cents == cash_amount_cents`, and `change_amount_cents == 0`.
+  Non-SPLIT rows must carry `cash_amount_cents == 0`.
 - Response includes the server's canonical `payment_status` for every accepted sale, so a device that was
   offline learns the current state on reconnect.
 
@@ -198,11 +217,18 @@ Backoff 2 s → 4 s → 8 s … max 5 min with jitter; after 24 h unattempted/fa
 
 Preconditions (all server-enforced):
 
-1. Sale exists, belongs to the token's branch, `payment_method = MPESA`, `payment_status = PENDING`.
-2. `amount_cents == sale.total_amount_cents`, else 422 `AMOUNT_MISMATCH`.
+1. Sale exists, belongs to the token's branch, `payment_method IN (MPESA, SPLIT)`, `payment_status = PENDING`;
+   otherwise 409 `NOT_MPESA_SALE`.
+2. `expected = (method == SPLIT) ? total_amount_cents - cash_amount_cents : total_amount_cents`;
+   `amount_cents == expected`, else 422 `AMOUNT_MISMATCH` (the response carries `expected_cents`).
+   `amount_cents < 100` → 422 `AMOUNT_TOO_SMALL`; `amount_cents % 100 != 0` → 422 `AMOUNT_NOT_WHOLE_KES`
+   (Daraja takes integer shillings, so a split remainder with cents must be rejected at checkout).
 3. No other **PENDING** payment transaction for this sale → else 409 `STK_IN_PROGRESS` (retry allowed with
    `retry: true` only after the previous attempt is terminal or >5 min old).
-4. Rate limit: 1 request / 3 s / sale; 10 / min / device → 429.
+4. `idempotency-key` header dedupes retries; reusing a key with a changed body → 422. The till sends a fresh
+   per-attempt key (`stk-<sale_id>-<uuid>`) so an explicit retry starts a new STK instead of replaying the
+   cached response.
+5. Rate limit: 1 request / 3 s / sale; 10 / min / device → 429.
 
 Server:
 
