@@ -1,9 +1,11 @@
 package com.sixteenhalves.orangeadmin.screens.main
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -110,6 +113,7 @@ fun BranchDetailScreen(
     }
 }
 
+
 @Composable
 private fun BranchDetailContent(
     detail: BranchDetail,
@@ -121,14 +125,6 @@ private fun BranchDetailContent(
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
-    val branch = detail.branch
-    val stats = detail.stats
-    val products = detail.products
-    val devices = detail.devices
-
-    val totalStock = products.sumOf { it.stock }
-    val lowStockCount = products.count { it.isLowStock }
-    val topSeller = stats.topSellers.firstOrNull()
 
     Column(
         modifier =
@@ -137,108 +133,142 @@ private fun BranchDetailContent(
                 .verticalScroll(scrollState)
                 .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = branch.name,
-                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = branch.location.ifBlank { branch.code },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-
-            StatusIndicator(isActive = branch.isActive)
-        }
-
+        BranchHeader(detail)
         Spacer(modifier = Modifier.height(48.dp))
 
-        SectionHeader("Sales Overview")
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            MetricCard(
-                title = "Today's Sales",
-                value = formatKes(stats.todaySalesCents),
-                modifier = Modifier.weight(1f),
-            )
-            MetricCard(
-                title = "Total Devices",
-                value = stats.devicesCount.toString(),
-                modifier = Modifier.weight(1f),
-            )
-        }
+        SalesOverviewSection(detail)
+        Spacer(modifier = Modifier.height(48.dp))
 
-        Spacer(modifier = Modifier.height(40.dp))
-
-        SectionHeader("Inventory Insights")
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            InsightCard(
-                title = "Total Stock",
-                value = totalStock.toString(),
-                subtitle = "Units available",
-                modifier = Modifier.weight(1f),
-            )
-            InsightCard(
-                title = "Low Stock",
-                value = lowStockCount.toString(),
-                subtitle = "Items depleting",
-                isAlert = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            InsightCard(
-                title = "Top Seller",
-                value = topSeller?.name ?: "—",
-                subtitle = topSeller?.let { "${it.quantitySold} units sold" } ?: "No sales yet today",
-                modifier = Modifier.weight(1f),
-            )
-            InsightCard(
-                title = "Products",
-                value = products.size.toString(),
-                subtitle = "In catalog",
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(40.dp))
+        InventoryInsightsSection(detail)
+        Spacer(modifier = Modifier.height(48.dp))
 
         InventorySection(
-            products = products,
+            products = detail.products,
             onAddInventory = onAddInventory,
             canManage = canManage,
         )
-
-        Spacer(modifier = Modifier.height(40.dp))
+        Spacer(modifier = Modifier.height(48.dp))
 
         DevicesSection(
-            devices = devices,
+            devices = detail.devices,
             onAddDevice = onAddDevice,
             onRevokeDevice = onRevokeDevice,
             onDeleteDevice = onDeleteDevice,
             canManage = canManage,
         )
-
         Spacer(modifier = Modifier.height(80.dp))
     }
 }
+
+@Composable
+private fun BranchHeader(detail: BranchDetail) {
+    val branch = detail.branch
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = branch.name,
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = branch.location.ifBlank { branch.code },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+
+        StatusIndicator(isActive = branch.isActive)
+    }
+}
+
+@Composable
+private fun SalesOverviewSection(detail: BranchDetail) {
+    val stats = detail.stats
+
+    SectionHeader(
+        title = "Sales Overview",
+        subtitle = "Today's performance at a glance",
+    )
+    Spacer(modifier = Modifier.height(20.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        MetricCard(
+            title = "Today's Sales",
+            value = formatKes(stats.todaySalesCents),
+            modifier = Modifier.weight(1f),
+            isHero = true,
+            iconRes = R.drawable.outline_bar_chart_24,
+        )
+        MetricCard(
+            title = "Total Devices",
+            value = stats.devicesCount.toString(),
+            modifier = Modifier.weight(1f),
+            iconRes = R.drawable.baseline_point_of_sale_24,
+        )
+    }
+}
+
+@Composable
+private fun InventoryInsightsSection(detail: BranchDetail) {
+    val products = detail.products
+    val topSeller = detail.stats.topSellers.firstOrNull()
+    val totalStock = products.sumOf { it.stock }
+    val lowStockCount = products.count { it.isLowStock }
+
+    SectionHeader(
+        title = "Inventory Insights",
+        subtitle = "Stock levels and product performance",
+    )
+    Spacer(modifier = Modifier.height(20.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        InsightCard(
+            title = "Total Stock",
+            value = totalStock.toString(),
+            subtitle = "Units available",
+            modifier = Modifier.weight(1f),
+        )
+        InsightCard(
+            title = "Low Stock",
+            value = lowStockCount.toString(),
+            subtitle = "Items depleting",
+            isAlert = true,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Spacer(modifier = Modifier.height(16.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        InsightCard(
+            title = "Top Seller",
+            value = topSeller?.name ?: "—",
+            subtitle = topSeller?.let { "${it.quantitySold} units sold" } ?: "No sales yet today",
+            modifier = Modifier.weight(1f),
+        )
+        InsightCard(
+            title = "Products",
+            value = products.size.toString(),
+            subtitle = "In catalog",
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+// endregion
+
+// region ── Error state ──────────────────────────────────────────────────────────
 
 @Composable
 private fun BranchDetailError(
@@ -308,29 +338,15 @@ private fun InventorySection(
     onAddInventory: () -> Unit,
     canManage: Boolean,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SectionHeader("Inventory Management", paddingBottom = 0.dp)
-        if (canManage) {
-            IconButton(
-                onClick = onAddInventory,
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
-                    contentDescription = "Add Item",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-        }
-    }
-    Spacer(modifier = Modifier.height(16.dp))
+    SectionHeaderWithAction(
+        title = "Inventory Management",
+        subtitle = "Track stock levels across products",
+        showAction = canManage,
+        iconRes = R.drawable.baseline_add_circle_outline_24,
+        contentDescription = "Add Item",
+        onAction = onAddInventory,
+    )
+    Spacer(modifier = Modifier.height(20.dp))
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -338,7 +354,7 @@ private fun InventorySection(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
             if (products.isEmpty()) {
                 Text(
                     text = "No products have been added to this branch yet.",
@@ -347,68 +363,137 @@ private fun InventorySection(
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
             } else {
+                InventoryTableHeader()
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+
                 products.forEachIndexed { index, item ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                            Text(
-                                text = item.name,
-                                fontWeight = FontWeight.ExtraBold,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            val textColor =
-                                if (item.isLowStock) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            val fontWeight = if (item.isLowStock) FontWeight.Bold else FontWeight.Normal
-                            Text(
-                                text = "${item.stock} units remaining · ${formatKes(item.priceCents)}",
-                                color = textColor,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = fontWeight),
-                            )
-                        }
-                        if (canManage) {
-                            Button(
-                                onClick = onAddInventory,
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                modifier = Modifier.height(40.dp),
-                                colors =
-                                    ButtonDefaults.buttonColors(
-                                        containerColor =
-                                            if (item.isLowStock) {
-                                                MaterialTheme.colorScheme.errorContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.secondaryContainer
-                                            },
-                                        contentColor =
-                                            if (item.isLowStock) {
-                                                MaterialTheme.colorScheme.onErrorContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.onSecondaryContainer
-                                            },
-                                    ),
-                            ) {
-                                Text("Restock", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
-                            }
-                        }
-                    }
+                    InventoryProductRow(
+                        product = item,
+                        canManage = canManage,
+                        onRestock = onAddInventory,
+                    )
                     if (index < products.size - 1) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InventoryTableHeader() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Product",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = "Stock",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(56.dp),
+            textAlign = TextAlign.End,
+        )
+        Text(
+            text = "Price",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(80.dp),
+            textAlign = TextAlign.End,
+        )
+        Box(modifier = Modifier.width(88.dp)) {
+            Text(
+                text = "Action",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
+    }
+}
+
+@Composable
+private fun InventoryProductRow(
+    product: InventoryProduct,
+    canManage: Boolean,
+    onRestock: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(
+                text = product.name,
+                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = product.categoryName,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = product.stock.toString(),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (product.isLowStock) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (product.isLowStock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.width(56.dp),
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = formatKes(product.priceCents),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(80.dp),
+            textAlign = TextAlign.Center,
+        )
+        Box(modifier = Modifier.width(88.dp), contentAlignment = Alignment.CenterEnd) {
+            if (canManage) {
+                RestockButton(isLowStock = product.isLowStock, onClick = onRestock)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestockButton(
+    isLowStock: Boolean,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.height(36.dp),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = if (isLowStock) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = if (isLowStock) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+    ) {
+        Text("Restock", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
     }
 }
 
@@ -423,213 +508,225 @@ private fun DevicesSection(
     var pendingRevoke by remember { mutableStateOf<DeviceInfo?>(null) }
     var pendingDelete by remember { mutableStateOf<DeviceInfo?>(null) }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        SectionHeader("POS Devices", paddingBottom = 0.dp)
-        if (canManage) {
-            IconButton(
-                onClick = onAddDevice,
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
-                    contentDescription = "Add Device",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+    SectionHeaderWithAction(
+        title = "POS Devices",
+        subtitle = "Manage connected point-of-sale terminals",
+        showAction = canManage,
+        iconRes = R.drawable.baseline_add_circle_outline_24,
+        contentDescription = "Add Device",
+        onAction = onAddDevice,
+    )
+    Spacer(modifier = Modifier.height(20.dp))
+
+    if (devices.isEmpty()) {
+        EmptyDevicesCard(onAddDevice = onAddDevice)
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            devices.forEach { device ->
+                DeviceCard(
+                    device = device,
+                    canManage = canManage,
+                    onRequestRevoke = { pendingRevoke = device },
+                    onRequestDelete = { pendingDelete = device },
                 )
             }
         }
     }
-    Spacer(modifier = Modifier.height(16.dp))
 
-    if (devices.isEmpty()) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    pendingRevoke?.let { device ->
+        DestructiveConfirmationDialog(
+            title = "Revoke device?",
+            message = "\"${device.name.ifBlank { "POS Device" }}\" (${device.code}) will stop accepting sales immediately. This cannot be undone from the app.",
+            confirmText = "Revoke",
+            onConfirm = {
+                pendingRevoke = null
+                onRevokeDevice(device)
+            },
+            onDismiss = { pendingRevoke = null },
+        )
+    }
+
+    pendingDelete?.let { device ->
+        DestructiveConfirmationDialog(
+            title = "Delete device?",
+            message = "\"${device.name.ifBlank { "POS Device" }}\" (${device.code}) will be removed from this branch for good. Past sales stay on record.",
+            confirmText = "Delete",
+            onConfirm = {
+                pendingDelete = null
+                onDeleteDevice(device)
+            },
+            onDismiss = { pendingDelete = null },
+        )
+    }
+}
+
+@Composable
+private fun EmptyDevicesCard(onAddDevice: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Icon(
+                painter = painterResource(id = R.drawable.baseline_storefront_24),
+                contentDescription = null,
+                modifier = Modifier.size(80.dp),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = "No POS Devices",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "You haven't added any POS devices to this branch yet.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Add your first device to start accepting sales.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            Button(
+                onClick = onAddDevice,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(48.dp),
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.baseline_storefront_24),
-                    contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "No POS Devices",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "You haven't added any POS devices to this branch yet.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(32.dp))
-                Button(
-                    onClick = onAddDevice,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(48.dp),
-                ) {
-                    Text("Add POS Device", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
-                }
+                Text("Add POS Device", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
         }
-    } else {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    }
+}
+
+@Composable
+private fun DeviceCard(
+    device: DeviceInfo,
+    canManage: Boolean,
+    onRequestRevoke: () -> Unit,
+    onRequestDelete: () -> Unit,
+) {
+    val seen = lastSeenState(device.lastSeenAt)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-                devices.forEachIndexed { index, device ->
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+            // ── Device icon ──
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.baseline_point_of_sale_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // ── Device info ──
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = device.name.ifBlank { "POS Device" },
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = device.code,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = seen.label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (seen.stale) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // ── Status & actions ──
+            Column(horizontalAlignment = Alignment.End) {
+                DeviceStatusChip(isRevoked = device.isRevoked)
+                if (canManage && !device.isRevoked) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = onRequestRevoke,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     ) {
-                        Column {
-                            Text(
-                                text = device.name.ifBlank { "POS Device" },
-                                fontWeight = FontWeight.ExtraBold,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Code: ${device.code}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            val seen = lastSeenState(device.lastSeenAt)
-                            Text(
-                                text = seen.label,
-                                style = MaterialTheme.typography.bodySmall,
-                                color =
-                                    if (seen.stale) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                            )
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = if (device.isRevoked) "Revoked" else "Active",
-                                color =
-                                    if (device.isRevoked) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            )
-                            if (canManage && !device.isRevoked) {
-                                TextButton(
-                                    onClick = { pendingRevoke = device },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                ) {
-                                    Text(
-                                        text = "Revoke",
-                                        color = MaterialTheme.colorScheme.error,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    )
-                                }
-                            }
-                            if (canManage && device.isRevoked) {
-                                TextButton(
-                                    onClick = { pendingDelete = device },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                ) {
-                                    Text(
-                                        text = "Delete",
-                                        color = MaterialTheme.colorScheme.error,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = "Revoke",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        )
                     }
-                    if (index < devices.size - 1) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                }
+                if (canManage && device.isRevoked) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = onRequestDelete,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    ) {
+                        Text(
+                            text = "Delete",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }
                 }
             }
         }
     }
+}
 
-    pendingRevoke?.let { device ->
-        AlertDialog(
-            onDismissRequest = { pendingRevoke = null },
-            title = { Text("Revoke device?") },
-            text = {
-                Text(
-                    "\"${device.name.ifBlank { "POS Device" }}\" (${device.code}) will stop accepting sales immediately. This cannot be undone from the app.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingRevoke = null
-                        onRevokeDevice(device)
-                    },
-                ) {
-                    Text("Revoke", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRevoke = null }) {
-                    Text("Cancel")
-                }
-            },
-        )
-    }
+@Composable
+private fun DeviceStatusChip(isRevoked: Boolean) {
+    val chipColor = if (isRevoked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
+    val chipTextColor = if (isRevoked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+    val label = if (isRevoked) "Revoked" else "Active"
 
-    pendingDelete?.let { device ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete device?") },
-            text = {
-                Text(
-                    "\"${device.name.ifBlank { "POS Device" }}\" (${device.code}) will be removed from this branch for good. Past sales stay on record.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        pendingDelete = null
-                        onDeleteDevice(device)
-                    },
-                ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) {
-                    Text("Cancel")
-                }
-            },
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(chipColor)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = chipTextColor,
         )
     }
 }
@@ -637,14 +734,75 @@ private fun DevicesSection(
 @Composable
 private fun SectionHeader(
     title: String,
-    paddingBottom: Dp = 16.dp,
+    subtitle: String? = null,
+    paddingBottom: Dp = 0.dp,
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-        color = MaterialTheme.colorScheme.onBackground,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(bottom = paddingBottom),
-    )
+    ) {
+        // ── Colored accent bar ──
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(24.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            if (subtitle != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeaderWithAction(
+    title: String,
+    subtitle: String? = null,
+    showAction: Boolean,
+    iconRes: Int,
+    contentDescription: String,
+    onAction: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SectionHeader(
+            title = title,
+            subtitle = subtitle,
+            paddingBottom = 0.dp,
+        )
+        if (showAction) {
+            IconButton(
+                onClick = onAction,
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = contentDescription,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -674,25 +832,59 @@ fun MetricCard(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
+    isHero: Boolean = false,
+    iconRes: Int? = null,
 ) {
+    val containerColor = if (isHero) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val valueColor = if (isHero) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val labelColor = if (isHero) {
+        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            Column(modifier = Modifier.weight(1f).padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = labelColor,
+                    )
+                    if (iconRes != null) {
+                        Icon(
+                            painter = painterResource(id = iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = labelColor,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                    color = valueColor,
+                )
+            }
         }
     }
 }
@@ -707,14 +899,7 @@ fun InsightCard(
 ) {
     val containerColor = if (isAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
     val textColor = if (isAlert) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
-    val labelColor =
-        if (isAlert) {
-            MaterialTheme.colorScheme.onErrorContainer.copy(
-                alpha = 0.8f,
-            )
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        }
+    val labelColor = if (isAlert) MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
 
     Card(
         modifier = modifier,
@@ -722,12 +907,25 @@ fun InsightCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = labelColor,
-            )
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = labelColor,
+                )
+                // ── Trend icon placeholder ──
+                Icon(
+                    painter = painterResource(id = R.drawable.outline_bar_chart_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = labelColor.copy(alpha = 0.6f),
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = value,
@@ -746,21 +944,48 @@ fun InsightCard(
     }
 }
 
-/** A device silent for more than a day is flagged so a dead till is visible. */
+@Composable
+private fun DestructiveConfirmationDialog(
+    title: String,
+    message: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(confirmText, color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
+}
 private data class LastSeenState(val label: String, val stale: Boolean)
 
 private fun lastSeenState(iso: String?): LastSeenState {
-    val seen =
-        iso?.let { value ->
-            runCatching { java.time.OffsetDateTime.parse(value).toInstant() }.getOrNull()
-        } ?: return LastSeenState("Never synced", stale = true)
-    val minutes = java.time.Duration.between(seen, java.time.Instant.now()).toMinutes().coerceAtLeast(0)
-    val label =
-        when {
-            minutes < 1 -> "Seen just now"
-            minutes < 60 -> "Seen ${minutes}m ago"
-            minutes < 24 * 60 -> "Seen ${minutes / 60}h ago"
-            else -> "Seen ${minutes / (24 * 60)}d ago"
-        }
-    return LastSeenState(label, stale = minutes >= 24 * 60)
+    if (iso.isNullOrBlank()) return LastSeenState("Never synced", stale = true)
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val seen =
+            runCatching { java.time.OffsetDateTime.parse(iso).toInstant() }.getOrNull()
+                ?: return LastSeenState("Never synced", stale = true)
+        val minutes = java.time.Duration.between(seen, java.time.Instant.now()).toMinutes().coerceAtLeast(0)
+        val label =
+            when {
+                minutes < 1 -> "Seen just now"
+                minutes < 60 -> "Seen ${minutes}m ago"
+                minutes < 24 * 60 -> "Seen ${minutes / 60}h ago"
+                else -> "Seen ${minutes / (24 * 60)}d ago"
+            }
+        LastSeenState(label, stale = minutes >= 24 * 60)
+    } else {
+        LastSeenState("Active", stale = false)
+    }
 }

@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.domain.Branch
-import com.sixteenhalves.orangeadmin.domain.BranchOverview
 import com.sixteenhalves.orangeadmin.domain.BranchStats
 import com.sixteenhalves.orangeadmin.domain.UiState
 import com.sixteenhalves.orangeadmin.utils.formatKes
@@ -84,12 +83,11 @@ fun BranchesScreen(
                 )
             }
         },
-    ) { innerPadding ->
+    ) { _ ->
         LazyColumn(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                    .fillMaxSize(),
             contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
