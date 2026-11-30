@@ -14,10 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,23 +25,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import orangemain.shared.generated.resources.Res
+import orangemain.shared.generated.resources.arrow_left
 import orangemain.shared.generated.resources.delete
-import orangemain.shared.generated.resources.remove
 import org.jetbrains.compose.resources.painterResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.whoismacy.mainconsumapp.data.repository.SettingsRepository
 import org.whoismacy.mainconsumapp.ui.components.LocalClipboardReader
 import org.whoismacy.mainconsumapp.ui.components.LocalQrScanner
-import org.whoismacy.mainconsumapp.ui.theme.ThemeMode
 
 @Composable
 fun SetupScreen(
@@ -54,10 +46,6 @@ fun SetupScreen(
     val state by viewModel.state.collectAsState()
     val qrScanner = LocalQrScanner.current
     val clipboardReader = LocalClipboardReader.current
-
-    val settingsRepository: SettingsRepository = koinInject()
-    val themeMode by settingsRepository.observeThemeMode().collectAsState(initial = ThemeMode.LIGHT)
-    val scope = rememberCoroutineScope()
 
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -75,7 +63,7 @@ fun SetupScreen(
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             IconButton(onClick = {onNavigateBack()}) {
-                Icon(painter = painterResource(Res.drawable.remove), contentDescription = null)
+                Icon(painter = painterResource(Res.drawable.arrow_left), contentDescription = null)
             }
             Text(
                 text = "Device Setup",
