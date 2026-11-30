@@ -21,7 +21,6 @@ import org.whoismacy.mainconsumapp.data.sync.SyncService
 import org.whoismacy.mainconsumapp.ui.screens.checkout.CheckoutViewModel
 import org.whoismacy.mainconsumapp.ui.screens.history.HistoryViewModel
 import org.whoismacy.mainconsumapp.ui.screens.pos.PosViewModel
-import org.whoismacy.mainconsumapp.ui.screens.products.ProductsViewModel
 import org.whoismacy.mainconsumapp.ui.screens.setup.SetupViewModel
 
 val networkModule = module {
@@ -53,8 +52,7 @@ val dataModule = module {
     single { SettingsRepository(get()) }
     single {
         val settings = get<SettingsRepository>()
-        // Resolved per request so a setup change takes effect without an app restart.
-        BackendApi(get(), { settings.current() })
+        BackendApi(get()) { settings.current() }
     }
     single { SyncService(get(), get(), get()) }
 }
@@ -62,7 +60,6 @@ val dataModule = module {
 val viewModelModule = module {
     viewModel { PosViewModel(get(), get()) }
     viewModel { CheckoutViewModel(get(), get(), get(), get(), get()) }
-    viewModel { ProductsViewModel(get(), get()) }
     viewModel { HistoryViewModel(get(), get()) }
     viewModel { SetupViewModel(get(), get()) }
 }

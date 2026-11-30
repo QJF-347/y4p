@@ -105,6 +105,12 @@ class SetupViewModel(
         }
     }
 
+    fun onClear(){
+       _state.update {
+           it.copy(baseUrl = "", deviceId = "", branchId = "", deviceToken = "", cashierName = "")
+       }
+    }
+
     fun save() {
         val snapshot = _state.value
         if (!snapshot.canSave) {

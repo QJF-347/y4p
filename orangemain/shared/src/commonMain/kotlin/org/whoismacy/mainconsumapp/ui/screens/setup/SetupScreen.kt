@@ -13,14 +13,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,6 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import orangemain.shared.generated.resources.Res
+import orangemain.shared.generated.resources.delete
+import orangemain.shared.generated.resources.remove
+import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.whoismacy.mainconsumapp.data.repository.SettingsRepository
@@ -65,23 +73,24 @@ fun SetupScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IconButton(onClick = {onNavigateBack()}) {
+                Icon(painter = painterResource(Res.drawable.remove), contentDescription = null)
+            }
+            Text(
+                text = "Device Setup",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
         Text(
-            text = "Device Setup & Theme",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-        )
-        Text(
-            text = "Point this till at the shop backend and register it with the device credentials issued by the admin app.",
+            text = "Point this till to the shop backend and register it with the device credentials issued by the admin app.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         if (qrScanner != null || clipboardReader != null) {
-            Text(
-                text = "Fastest way: scan the QR code the admin app shows, or paste the details it shared.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             if (clipboardReader != null) {
                 OutlinedButton(
                     onClick = {
@@ -158,6 +167,16 @@ fun SetupScreen(
 
         Spacer(Modifier.height(4.dp))
 
+        TextButton(
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            onClick = {viewModel.onClear()}) {
+            Row(modifier = Modifier.fillMaxWidth(),  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Icon(painter = painterResource(Res.drawable.delete), contentDescription = null)
+                Text("Clear all Fields")
+            }
+        }
+
         Button(
             onClick = viewModel::save,
             enabled = state.canSave,
@@ -168,12 +187,6 @@ fun SetupScreen(
             } else {
                 Text("Save & sync")
             }
-        }
-        OutlinedButton(
-            onClick = onNavigateBack,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) {
-            Text("Back to POS")
         }
     }
 }
