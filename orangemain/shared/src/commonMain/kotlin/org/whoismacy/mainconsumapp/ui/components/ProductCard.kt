@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import orangemain.shared.generated.resources.Res
+import orangemain.shared.generated.resources.shopping_bag
+import org.jetbrains.compose.resources.painterResource
 import org.whoismacy.mainconsumapp.data.model.Product
 import org.whoismacy.mainconsumapp.util.CurrencyFormatter
 
@@ -43,7 +47,7 @@ fun ProductCard(
             pressedElevation = 4.dp
         ),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         )
     ) {
         Column(
@@ -55,14 +59,11 @@ fun ProductCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.tertiaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "📦",
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Icon(painter = painterResource(Res.drawable.shopping_bag), contentDescription = null)
             }
 
             Spacer(modifier = Modifier.height(10.dp))
