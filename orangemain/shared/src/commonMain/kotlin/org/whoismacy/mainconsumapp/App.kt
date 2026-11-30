@@ -2,7 +2,6 @@ package org.whoismacy.mainconsumapp
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,14 +33,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import orangemain.shared.generated.resources.Res
-import orangemain.shared.generated.resources.history
-import orangemain.shared.generated.resources.inventory
-import orangemain.shared.generated.resources.shopping_cart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import orangemain.shared.generated.resources.Res
 import orangemain.shared.generated.resources.bedtime
 import orangemain.shared.generated.resources.clear_day
+import orangemain.shared.generated.resources.history
+import orangemain.shared.generated.resources.receipt
+import orangemain.shared.generated.resources.shopping_cart
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 import org.whoismacy.mainconsumapp.data.repository.SettingsRepository
@@ -50,12 +49,11 @@ import org.whoismacy.mainconsumapp.ui.navigation.Route
 import org.whoismacy.mainconsumapp.ui.screens.checkout.CheckoutScreen
 import org.whoismacy.mainconsumapp.ui.screens.history.HistoryScreen
 import org.whoismacy.mainconsumapp.ui.screens.pos.PosScreen
-import org.whoismacy.mainconsumapp.ui.screens.products.ProductsScreen
 import org.whoismacy.mainconsumapp.ui.screens.setup.SetupScreen
 import org.whoismacy.mainconsumapp.ui.theme.AppTheme
 import org.whoismacy.mainconsumapp.ui.theme.ThemeMode
+import kotlin.time.Duration.Companion.milliseconds
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun App() {
     val settingsRepository: SettingsRepository = koinInject()
@@ -69,21 +67,18 @@ fun App() {
             val currentDestination = navBackStackEntry?.destination
 
             val isTopLevelRoute = currentDestination?.hierarchy?.any {
-                it.hasRoute<Route.Pos>() || it.hasRoute<Route.Products>() || it.hasRoute<Route.History>()
+                it.hasRoute<Route.Sales>()  || it.hasRoute<Route.History>()
             } == true
 
             val showBottomBar = isTopLevelRoute || currentDestination == null
 
-            // Keep the till in step with the server: push local edits/sales, then
-            // pull catalog and server-owned M-Pesa outcomes. Runs on launch and
-            // every minute while the app is open. No-ops if not provisioned.
             val syncService: SyncService = koinInject()
             val syncScope = rememberCoroutineScope()
             val snackbarHostState = remember { SnackbarHostState() }
             LaunchedEffect(Unit) {
                 while (true) {
                     syncService.syncCycle()
-                    delay(60_000)
+                    delay(60_000.milliseconds)
                 }
             }
 
@@ -169,35 +164,16 @@ fun App() {
                             tonalElevation = 6.dp
                         ) {
                             NavigationBarItem(
-                                icon = { Icon(painterResource(Res.drawable.shopping_cart), contentDescription = "POS") },
-                                label = { Text("POS", fontWeight = FontWeight.SemiBold) },
-                                selected = currentDestination?.hierarchy?.any { it.hasRoute<Route.Pos>() } == true,
+                                icon = { Icon(painterResource(Res.drawable.receipt), contentDescription = "Sales") },
+                                label = { Text("Sales", fontWeight = FontWeight.SemiBold) },
+                                selected = currentDestination?.hierarchy?.any { it.hasRoute<Route.Sales>() } == true,
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
                                     indicatorColor = MaterialTheme.colorScheme.primaryContainer
                                 ),
                                 onClick = {
-                                    navController.navigate(Route.Pos) {
-                                        popUpTo(navController.graph.findStartDestination().route ?: "") {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
-                            )
-                            NavigationBarItem(
-                                icon = { Icon(painterResource(Res.drawable.inventory), contentDescription = "Products") },
-                                label = { Text("Products", fontWeight = FontWeight.SemiBold) },
-                                selected = currentDestination?.hierarchy?.any { it.hasRoute<Route.Products>() } == true,
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                ),
-                                onClick = {
-                                    navController.navigate(Route.Products) {
+                                    navController.navigate(Route.Sales) {
                                         popUpTo(navController.graph.findStartDestination().route ?: "") {
                                             saveState = true
                                         }
@@ -231,10 +207,10 @@ fun App() {
             ) { innerPadding ->
                 NavHost(
                     navController = navController,
-                    startDestination = Route.Pos,
+                    startDestination = Route.Sales,
                     modifier = Modifier.padding(innerPadding).fillMaxSize()
                 ) {
-                    composable<Route.Pos> {
+                    composable<Route.Sales> {
                         PosScreen(
                             onNavigateToCheckout = { totalAmount -> navController.navigate(Route.Checkout(totalAmount)) }
                         )
@@ -245,9 +221,6 @@ fun App() {
                             totalAmount = checkout.totalAmount,
                             onNavigateBack = { navController.popBackStack() }
                         )
-                    }
-                    composable<Route.Products> {
-                        ProductsScreen()
                     }
                     composable<Route.History> {
                         HistoryScreen()
