@@ -22,10 +22,26 @@ import org.whoismacy.mainconsumapp.util.CurrencyFormatter
 import org.whoismacy.mainconsumapp.util.UuidV7
 import kotlin.math.roundToLong
 
+/** Which field the on-screen keypad is currently editing. */
+enum class KeypadTarget {
+    CASH_RECEIVED,
+    MPESA_PHONE,
+    SPLIT_CASH,
+    SPLIT_MPESA,
+}
+
 data class CheckoutState(
+    val totalAmount: Double = 0.0,
     val amountReceivedText: String = "",
     val phoneNumberText: String = "07",
     val selectedPaymentMethod: PaymentMethod = PaymentMethod.CASH,
+    /** The one field the single on-screen keypad writes to. */
+    val keypadTarget: KeypadTarget = KeypadTarget.CASH_RECEIVED,
+    /**
+     * Tapping a field means "enter this amount": the next key replaces the
+     * derived value already shown there instead of appending to it.
+     */
+    val replaceOnNextKey: Boolean = false,
     val isProcessing: Boolean = false,
     val paymentStatus: String? = null,
     val paymentError: String? = null,
@@ -33,10 +49,10 @@ data class CheckoutState(
     val completedSale: Sale? = null,
     val showReceipt: Boolean = false,
     val cartItems: List<CartItem> = emptyList(),
-    /** Cash leg the cashier has typed for a SPLIT sale; the M-PESA leg is derived. */
+    /** Cash leg of a SPLIT sale; the other leg is always derived from the total. */
     val splitCashText: String = "",
-    /** Which side the keypad is editing for a SPLIT sale. */
-    val splitInputIsCash: Boolean = true,
+    /** M-PESA leg of a SPLIT sale; derived when the cashier edits the cash side. */
+    val splitMpesaText: String = "",
     /**
      * A SPLIT sale whose M-PESA leg has not settled. The cash is already
      * recorded, so the sale stays PENDING and the prompt can be retried without
@@ -60,26 +76,78 @@ class CheckoutViewModel(
         _state.update { it.copy(cartItems = cartRepository.cartItems.value) }
     }
 
+    /** Called once when the screen opens with the order total. */
+    fun initialize(totalAmount: Double) {
+        _state.update { it.copy(totalAmount = totalAmount) }
+    }
+
     fun onAmountReceivedChanged(value: String) {
-        _state.update { it.copy(amountReceivedText = value, paymentError = null) }
+        _state.update { it.copy(amountReceivedText = value, replaceOnNextKey = false, paymentError = null) }
     }
 
     fun onPhoneNumberChanged(value: String) {
-        _state.update { it.copy(phoneNumberText = value, paymentError = null) }
+        _state.update { it.copy(phoneNumberText = value, replaceOnNextKey = false, paymentError = null) }
+    }
+
+    fun setKeypadTarget(target: KeypadTarget) {
+        _state.update {
+            if (it.keypadTarget == target) {
+                it.copy(paymentError = null)
+            } else {
+                it.copy(keypadTarget = target, replaceOnNextKey = true, paymentError = null)
+            }
+        }
     }
 
     fun setPaymentMethod(method: PaymentMethod) {
         // Keep the cash amount and the M-PESA number in separate fields so
         // switching method never overwrites either.
-        _state.update { it.copy(selectedPaymentMethod = method, paymentError = null) }
+        _state.update {
+            it.copy(
+                selectedPaymentMethod = method,
+                keypadTarget = when (method) {
+                    PaymentMethod.CASH -> KeypadTarget.CASH_RECEIVED
+                    PaymentMethod.MPESA -> KeypadTarget.MPESA_PHONE
+                    PaymentMethod.SPLIT -> KeypadTarget.SPLIT_CASH
+                },
+                replaceOnNextKey = false,
+                paymentError = null,
+            )
+        }
     }
 
+    /** Edits the cash side of a SPLIT sale; the M-PESA leg becomes the remainder. */
     fun onSplitCashChanged(value: String) {
-        _state.update { it.copy(splitCashText = value, paymentError = null) }
+        _state.update { current ->
+            val totalCents = amountCents(current.totalAmount)
+            // A blank side means zero, so clearing one leg puts the whole
+            // balance back on the other.
+            val cashCents = amountCents(value) ?: 0L
+            val remainder = (totalCents - cashCents).coerceAtLeast(0L)
+            current.copy(
+                splitCashText = value,
+                splitMpesaText = centsToInputText(remainder),
+                keypadTarget = KeypadTarget.SPLIT_CASH,
+                replaceOnNextKey = false,
+                paymentError = null,
+            )
+        }
     }
 
-    fun toggleSplitInputSide() {
-        _state.update { it.copy(splitInputIsCash = !it.splitInputIsCash, paymentError = null) }
+    /** Edits the M-PESA side of a SPLIT sale; the cash leg becomes the remainder. */
+    fun onSplitMpesaChanged(value: String) {
+        _state.update { current ->
+            val totalCents = amountCents(current.totalAmount)
+            val mpesaCents = amountCents(value) ?: 0L
+            val cash = (totalCents - mpesaCents).coerceAtLeast(0L)
+            current.copy(
+                splitMpesaText = value,
+                splitCashText = centsToInputText(cash),
+                keypadTarget = KeypadTarget.SPLIT_MPESA,
+                replaceOnNextKey = false,
+                paymentError = null,
+            )
+        }
     }
 
     /**
@@ -436,3 +504,18 @@ class CheckoutViewModel(
         const val POLL_TIMEOUT_MS = 120_000L
     }
 }
+
+/** Raw keypad text for an amount, without currency formatting or grouping. */
+internal fun amountInputText(amount: Double): String = centsToInputText(amountCents(amount))
+
+/** Whole shillings print without decimals; cents keep two digits. */
+internal fun centsToInputText(cents: Long): String {
+    val safe = cents.coerceAtLeast(0L)
+    val whole = safe / 100
+    val frac = safe % 100
+    return if (frac == 0L) whole.toString() else "$whole.${frac.toString().padStart(2, '0')}"
+}
+
+private fun amountCents(amount: Double): Long = (amount * 100).roundToLong()
+
+private fun amountCents(text: String): Long? = text.toDoubleOrNull()?.let(::amountCents)
