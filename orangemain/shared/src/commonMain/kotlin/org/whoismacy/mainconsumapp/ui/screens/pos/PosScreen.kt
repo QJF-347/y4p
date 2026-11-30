@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -37,6 +38,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -103,6 +105,7 @@ fun PosScreen(
                 onIncreaseQuantity = viewModel::increaseQuantity,
                 onDecreaseQuantity = viewModel::decreaseQuantity,
                 onRemoveItem = viewModel::removeFromCart,
+                onClearCart = viewModel::clearCart,
                 onNavigateToCheckout = onNavigateToCheckout
             )
         } else {
@@ -118,6 +121,7 @@ fun PosScreen(
                 onIncreaseQuantity = viewModel::increaseQuantity,
                 onDecreaseQuantity = viewModel::decreaseQuantity,
                 onRemoveItem = viewModel::removeFromCart,
+                onClearCart = viewModel::clearCart,
                 onNavigateToCheckout = onNavigateToCheckout
             )
         }
@@ -142,6 +146,7 @@ private fun CompactPosLayout(
     onIncreaseQuantity: (CartItem) -> Unit,
     onDecreaseQuantity: (CartItem) -> Unit,
     onRemoveItem: (CartItem) -> Unit,
+    onClearCart: () -> Unit,
     onNavigateToCheckout: (Double) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(0) }
@@ -187,6 +192,7 @@ private fun CompactPosLayout(
                     onIncreaseQuantity = onIncreaseQuantity,
                     onDecreaseQuantity = onDecreaseQuantity,
                     onRemoveItem = onRemoveItem,
+                    onClearCart = onClearCart,
                     onNavigateToCheckout = onNavigateToCheckout,
                     modifier = Modifier
                         .fillMaxSize()
@@ -210,6 +216,7 @@ private fun ExpandedPosLayout(
     onIncreaseQuantity: (CartItem) -> Unit,
     onDecreaseQuantity: (CartItem) -> Unit,
     onRemoveItem: (CartItem) -> Unit,
+    onClearCart: () -> Unit,
     onNavigateToCheckout: (Double) -> Unit
 ) {
     Row(
@@ -237,6 +244,7 @@ private fun ExpandedPosLayout(
             onIncreaseQuantity = onIncreaseQuantity,
             onDecreaseQuantity = onDecreaseQuantity,
             onRemoveItem = onRemoveItem,
+            onClearCart = onClearCart,
             onNavigateToCheckout = onNavigateToCheckout,
             elevated = true,
             modifier = Modifier.weight(1f).fillMaxHeight()
@@ -325,9 +333,6 @@ private fun FloatingCartBar(
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Catalog                                                             */
-/* ------------------------------------------------------------------ */
 
 @Composable
 private fun ProductCatalogContent(
@@ -457,17 +462,28 @@ private fun CartContent(
     onIncreaseQuantity: (CartItem) -> Unit,
     onDecreaseQuantity: (CartItem) -> Unit,
     onRemoveItem: (CartItem) -> Unit,
+    onClearCart: () -> Unit,
     onNavigateToCheckout: (Double) -> Unit,
     modifier: Modifier = Modifier,
     elevated: Boolean = false
 ) {
+    var showClearConfirm by remember { mutableStateOf(false) }
+    val itemCount = state.cartItems.sumOf { it.quantity }
+
     val content: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(if (elevated) 16.dp else 0.dp)
         ) {
-            CartHeader(itemCount = state.cartItems.sumOf { it.quantity })
+            CartHeader(
+                itemCount = itemCount,
+                onClearClick = if (itemCount > 0) {
+                    { showClearConfirm = true }
+                } else {
+                    null
+                }
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -521,10 +537,42 @@ private fun CartContent(
     } else {
         Box(modifier = modifier) { content() }
     }
+
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = { Text("Clear cart?") },
+            text = {
+                Text(
+                    "This removes all $itemCount item${if (itemCount > 1) "s" else ""} " +
+                        "from the current order. This can't be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearConfirm = false
+                        onClearCart()
+                    }
+                ) {
+                    Text(
+                        text = "Clear cart",
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun CartHeader(itemCount: Int) {
+private fun CartHeader(itemCount: Int, onClearClick: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -537,6 +585,19 @@ private fun CartHeader(itemCount: Int) {
         )
         if (itemCount > 0) {
             Badge { Text(itemCount.toString()) }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        if (onClearClick != null) {
+            TextButton(
+                onClick = onClearClick,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "Clear",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
     Text(
