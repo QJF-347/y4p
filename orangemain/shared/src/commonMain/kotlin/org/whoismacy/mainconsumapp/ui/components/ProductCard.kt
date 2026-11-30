@@ -138,6 +138,42 @@ fun ProductCard(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            StockLabel(stockQuantity = product.stockQuantity)
         }
+    }
+}
+
+@Composable
+private fun StockLabel(stockQuantity: Int) {
+    val isOutOfStock = stockQuantity <= 0
+    val isLowStock = stockQuantity in 1..5
+    val label = when {
+        isOutOfStock -> "Out of stock"
+        isLowStock -> "Low stock · $stockQuantity left"
+        else -> "$stockQuantity in stock"
+    }
+    val color = when {
+        isOutOfStock || isLowStock -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(color.copy(alpha = 0.85f))
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isOutOfStock || isLowStock) FontWeight.SemiBold else FontWeight.Normal,
+            color = color
+        )
     }
 }
