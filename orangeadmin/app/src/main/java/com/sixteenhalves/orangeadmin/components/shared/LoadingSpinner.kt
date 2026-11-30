@@ -4,16 +4,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,7 +39,6 @@ private val DefaultLoadingStatements =
 
 @Composable
 fun LoadingSpinner(
-    modifier: Modifier = Modifier,
     message: String? = null,
     statements: List<String> = DefaultLoadingStatements,
 ) {
@@ -59,25 +55,11 @@ fun LoadingSpinner(
 
     val currentText = message ?: statements.getOrElse(statementIndex) { "Loading..." }
 
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Professional semi-transparent scrim background
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
-        )
-
-        // Polished Material 3 Card Loader Container
         Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
             shadowElevation = 8.dp,
-            modifier = Modifier.padding(32.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -111,4 +93,3 @@ fun LoadingSpinner(
             }
         }
     }
-}

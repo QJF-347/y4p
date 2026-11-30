@@ -56,7 +56,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.material3.adaptive.navigation3)
     implementation(libs.kotlinx.serialization)
-    implementation(libs.androidx.google.fonts)
     implementation(libs.dagger.hilt.android)
     implementation(libs.androidx.hilt.lifecycle.viewmodel)
     implementation(libs.squareup.retrofit)
