@@ -1,5 +1,6 @@
 package com.sixteenhalves.orangeadmin.nav
 
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -227,7 +228,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
     }
     entry<SettingsRoutes.Biometrics> {
         MainAppShell(backStack = backStack, mainViewModel = mainViewModel) {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 SettingsBiometricsScreen(mainViewModel = mainViewModel)
             } else {
                 androidx.compose.material3.Text("Biometrics requires Android 11+")

@@ -235,37 +235,55 @@ class AdminRepositoryImpl
 
         override suspend fun getBranchDetail(branchId: String): Result<BranchDetail> =
             try {
-                val branch =
-                    apiCall { networkService.getBranch(branchId) }
-                        .getOrThrow()
-                        .toBranch()
-                val categories =
-                    apiCall { networkService.getBranchCategories(branchId) }
-                        .getOrThrow()
-                        .data
-                        .orEmpty()
-                        .associate { it.id to (it.name ?: "") }
-                val products =
-                    apiCall { networkService.getBranchProducts(branchId) }
-                        .getOrThrow()
-                        .data
-                        .orEmpty()
-                        .map { it.toInventoryProduct(categories, branch) }
-                val devices =
-                    apiCall { networkService.getBranchDevices(branchId) }
-                        .getOrThrow()
-                        .data
-                        .orEmpty()
-                        .map { it.toDeviceInfo() }
-                val detail =
-                    BranchDetail(
-                        branch = branch,
-                        stats = fetchStats(branchId),
-                        products = products,
-                        devices = devices,
-                    )
-                snapshotStore.saveBranchDetail(branchId, detail)
-                Result.success(detail)
+                coroutineScope {
+                    val branchDeferred =
+                        async {
+                            apiCall { networkService.getBranch(branchId) }
+                                .getOrThrow()
+                                .toBranch()
+                        }
+                    val categoriesDeferred =
+                        async {
+                            apiCall { networkService.getBranchCategories(branchId) }
+                                .getOrThrow()
+                                .data
+                                .orEmpty()
+                                .associate { it.id to (it.name ?: "") }
+                        }
+                    val productsDeferred =
+                        async {
+                            apiCall { networkService.getBranchProducts(branchId) }
+                                .getOrThrow()
+                                .data
+                                .orEmpty()
+                        }
+                    val devicesDeferred =
+                        async {
+                            apiCall { networkService.getBranchDevices(branchId) }
+                                .getOrThrow()
+                                .data
+                                .orEmpty()
+                                .map { it.toDeviceInfo() }
+                        }
+                    val statsDeferred = async { fetchStats(branchId) }
+
+                    val branch = branchDeferred.await()
+                    val categories = categoriesDeferred.await()
+                    val rawProducts = productsDeferred.await()
+                    val products = rawProducts.map { it.toInventoryProduct(categories, branch) }
+                    val devices = devicesDeferred.await()
+                    val stats = statsDeferred.await()
+
+                    val detail =
+                        BranchDetail(
+                            branch = branch,
+                            stats = stats,
+                            products = products,
+                            devices = devices,
+                        )
+                    snapshotStore.saveBranchDetail(branchId, detail)
+                    Result.success(detail)
+                }
             } catch (e: Exception) {
                 Result.failure(e)
             }

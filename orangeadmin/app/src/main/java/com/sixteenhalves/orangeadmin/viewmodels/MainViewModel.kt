@@ -302,14 +302,24 @@ class MainViewModel
             branchDetailJob?.cancel()
             branchDetailJob =
                 viewModelScope.launch {
-                    _branchDetail.value = UiState.Loading
+                    val currentReady = (_branchDetail.value as? UiState.Ready)?.value
+                    if (currentReady?.branch?.id != branchId) {
+                        val cached = adminRepository.cachedBranchDetail(branchId)
+                        if (cached != null) {
+                            _branchDetail.value = UiState.Ready(cached)
+                        } else {
+                            _branchDetail.value = UiState.Loading
+                        }
+                    }
                     adminRepository
                         .getBranchDetail(branchId)
                         .onSuccess { _branchDetail.value = UiState.Ready(it) }
                         .onFailure { error ->
-                            val cached = adminRepository.cachedBranchDetail(branchId)
-                            if (cached != null) {
-                                _branchDetail.value = UiState.Ready(cached)
+                            val existing =
+                                (_branchDetail.value as? UiState.Ready)?.value
+                                    ?: adminRepository.cachedBranchDetail(branchId)
+                            if (existing != null) {
+                                _branchDetail.value = UiState.Ready(existing)
                                 notifyUsingSavedData()
                             } else {
                                 _branchDetail.value =
@@ -317,6 +327,10 @@ class MainViewModel
                             }
                         }
                 }
+        }
+
+        fun clearBranchDetail() {
+            // No-op: keep cached state so navigating between branch screens doesn't flash or freeze
         }
 
         fun createBranch(

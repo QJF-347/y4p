@@ -1,27 +1,42 @@
 package com.sixteenhalves.orangeadmin.screens.main
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,14 +57,17 @@ import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
 import com.sixteenhalves.orangeadmin.domain.Branch
 import com.sixteenhalves.orangeadmin.domain.UiState
 import com.sixteenhalves.orangeadmin.utils.InventoryInput
+import com.sixteenhalves.orangeadmin.utils.formatKes
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
+
+// region ── Main Screen ──────────────────────────────────────────────────────────
 
 @Composable
 fun AddInventoryItemScreen(
     mainViewModel: MainViewModel,
-    initialBranchId: String? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialBranchId: String? = null,
     canManage: Boolean = true,
 ) {
     var itemName by remember { mutableStateOf("") }
@@ -76,26 +94,121 @@ fun AddInventoryItemScreen(
     val formValid =
         itemName.isNotBlank() && selectedBranch != null && priceCents != null && parsedQuantity != null
 
+    val onSaveAction = {
+        if (canManage && selectedBranch != null && priceCents != null && parsedQuantity != null && itemName.isNotBlank()) {
+            mainViewModel.createProduct(
+                branchId = selectedBranch.id,
+                name = itemName.trim(),
+                categoryName = itemCategory.trim().ifBlank { null },
+                priceCents = priceCents,
+                stock = parsedQuantity,
+                onCreated = onBack,
+            )
+        }
+    }
+
     Column(
         modifier =
             modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface)
-                .safeDrawingPadding(),
     ) {
-        Row(
+        TopFormBar(
+            onBack = onBack,
+            canSave = canManage && formValid,
+            onSave = onSaveAction,
+        )
+
+        Column(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 24.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            BranchSection(
+                branches = branches,
+                selectedBranch = selectedBranch,
+                onBranchSelected = { selectedBranchId = it },
+            )
+
+            ProductDetailsSection(
+                itemName = itemName,
+                onItemNameChange = { itemName = it },
+                itemCategory = itemCategory,
+                onItemCategoryChange = { itemCategory = it },
+            )
+
+            PricingStockSection(
+                price = price,
+                onPriceChange = { price = it },
+                showPriceError = showPriceError,
+                initialQuantity = initialQuantity,
+                onQuantityChange = { initialQuantity = it },
+                showQuantityError = showQuantityError,
+                priceCents = priceCents,
+                parsedQuantity = parsedQuantity,
+            )
+
+            Button(
+                onClick = onSaveAction,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                shape = RoundedCornerShape(16.dp),
+                enabled = canManage && formValid,
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Add to Branch Catalog",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                )
+            }
+
+            // Bottom breathing clearance for keyboard and navigation bars
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun TopFormBar(
+    onBack: () -> Unit,
+    canSave: Boolean,
+    onSave: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
             verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f),
         ) {
             IconButton(
                 onClick = onBack,
                 modifier =
                     Modifier
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.outline_arrow_back_24),
@@ -103,196 +216,325 @@ fun AddInventoryItemScreen(
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            Text(
-                text = "New Inventory Item",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(start = 16.dp),
-            )
+            Spacer(modifier = Modifier.width(14.dp))
+            Column {
+                Text(
+                    text = "New Product",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "Catalog Inventory",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+        FilledTonalButton(
+            onClick = onSave,
+            enabled = canSave,
+            shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) {
+            Icon(
+                painter = painterResource(id = R.drawable.outline_check_24),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Add to Branch Catalog",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                text = "Save",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(
+    title: String,
+    subtitle: String,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+    ) {
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
 
+@Composable
+private fun ModernCard(
+    content: @Composable () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BranchSection(
+    branches: List<Branch>,
+    selectedBranch: Branch?,
+    onBranchSelected: (String) -> Unit,
+) {
+    Column {
+        SectionHeader(
+            title = "Target Branch",
+            subtitle = "Where this stock will be allocated",
+        )
+
+        ModernCard {
             var branchExpanded by remember { mutableStateOf(false) }
 
-            OutlinedCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                colors =
-                    androidx.compose.material3.CardDefaults.outlinedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
+            ExposedDropdownMenuBox(
+                expanded = branchExpanded,
+                onExpandedChange = { if (branches.isNotEmpty()) branchExpanded = it },
             ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                OutlinedTextField(
+                    value = selectedBranch?.name ?: "Select a Branch",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Branch Location") },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(expanded = branchExpanded)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors =
+                        OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                    modifier =
+                        Modifier
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth(),
+                )
+                androidx.compose.material3.DropdownMenu(
+                    expanded = branchExpanded,
+                    onDismissRequest = { branchExpanded = false },
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Target Branch",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-                        androidx.compose.material3.ExposedDropdownMenuBox(
-                            expanded = branchExpanded,
-                            onExpandedChange = { if (branches.isNotEmpty()) branchExpanded = it },
-                        ) {
-                            androidx.compose.material3.OutlinedTextField(
-                                value = selectedBranch?.name ?: "Select a Branch",
-                                onValueChange = {},
-                                readOnly = true,
-                                trailingIcon = {
-                                    androidx.compose.material3.ExposedDropdownMenuDefaults
-                                        .TrailingIcon(expanded = branchExpanded)
-                                },
-                                modifier =
-                                    Modifier
-                                        .menuAnchor(androidx.compose.material3.ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                                        .fillMaxWidth(),
-                            )
-                            androidx.compose.material3.DropdownMenu(
-                                expanded = branchExpanded,
-                                onDismissRequest = { branchExpanded = false },
-                            ) {
-                                branches.forEach { branch ->
-                                    DropdownMenuItem(
-                                        text = { Text(branch.name) },
-                                        onClick = {
-                                            selectedBranchId = branch.id
-                                            branchExpanded = false
-                                        },
+                    branches.forEach { branch ->
+                        DropdownMenuItem(
+                            text = {
+                                Column {
+                                    Text(
+                                        text = branch.name,
+                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                                     )
+                                    if (branch.location.isNotBlank()) {
+                                        Text(
+                                            text = branch.location,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
-                            }
-                        }
-                        if (branches.isEmpty()) {
+                            },
+                            onClick = {
+                                onBranchSelected(branch.id)
+                                branchExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (branches.isEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                FieldError(message = "Create a branch first before adding products.")
+            }
+        }
+    }
+}
+
+// endregion
+
+// region ── Section 2 — Product Details ──────────────────────────────────────────
+
+@Composable
+private fun ProductDetailsSection(
+    itemName: String,
+    onItemNameChange: (String) -> Unit,
+    itemCategory: String,
+    onItemCategoryChange: (String) -> Unit,
+) {
+    Column {
+        SectionHeader(
+            title = "Product Details",
+            subtitle = "Identify your inventory item",
+        )
+
+        ModernCard {
+            SharedTextField(
+                value = itemName,
+                onValueChange = onItemNameChange,
+                label = "Item Name *",
+                placeHolderText = "e.g. Navel Oranges, Grade A",
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SharedTextField(
+                value = itemCategory,
+                onValueChange = onItemCategoryChange,
+                label = "Category (Optional)",
+                placeHolderText = "e.g. Fresh Produce, Dairy",
+            )
+        }
+    }
+}
+
+// endregion
+
+// region ── Section 3 — Pricing & Stock ──────────────────────────────────────────
+
+@Composable
+private fun PricingStockSection(
+    price: String,
+    onPriceChange: (String) -> Unit,
+    showPriceError: Boolean,
+    initialQuantity: String,
+    onQuantityChange: (String) -> Unit,
+    showQuantityError: Boolean,
+    priceCents: Long?,
+    parsedQuantity: Int?,
+) {
+    Column {
+        SectionHeader(
+            title = "Pricing & Inventory",
+            subtitle = "Set unit price and opening stock levels",
+        )
+
+        ModernCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    SharedTextField(
+                        value = price,
+                        onValueChange = onPriceChange,
+                        label = "Price *",
+                        placeHolderText = "0.00",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    if (showPriceError) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FieldError(message = "Enter valid price > 0")
+                    }
+                }
+
+                Column(modifier = Modifier.weight(1f)) {
+                    SharedTextField(
+                        value = initialQuantity,
+                        onValueChange = onQuantityChange,
+                        label = "Quantity *",
+                        placeHolderText = "0",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    if (showQuantityError) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FieldError(message = "Enter valid whole count")
+                    }
+                }
+            }
+
+            // Real-time batch valuation preview
+            val totalValueCents =
+                if (priceCents != null && parsedQuantity != null && parsedQuantity > 0) {
+                    priceCents * parsedQuantity
+                } else {
+                    null
+                }
+
+            AnimatedVisibility(
+                visible = totalValueCents != null,
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                totalValueCents?.let { total ->
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                text = "Create a branch first before adding products.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
+                                text = "Initial Batch Value",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
-                        }
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Item Name",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        SharedTextField(
-                            value = itemName,
-                            onValueChange = { itemName = it },
-                            placeHolderText = "e.g. Navel Oranges",
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Category (optional)",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        SharedTextField(
-                            value = itemCategory,
-                            onValueChange = { itemCategory = it },
-                            placeHolderText = "e.g. Fresh Produce",
-                        )
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Initial Quantity",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        SharedTextField(
-                            value = initialQuantity,
-                            onValueChange = { initialQuantity = it },
-                            placeHolderText = "0",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        )
-                        if (showQuantityError) {
                             Text(
-                                text = "Enter a whole number, e.g. 24",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Price (KES)",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        SharedTextField(
-                            value = price,
-                            onValueChange = { price = it },
-                            placeHolderText = "0.00",
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        )
-                        if (showPriceError) {
-                            Text(
-                                text = "Enter a price greater than zero, e.g. 120.50",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
+                                text = formatKes(total),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )
                         }
                     }
                 }
             }
         }
-
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(24.dp),
-        ) {
-            Button(
-                onClick = {
-                    val branch = selectedBranch ?: return@Button
-                    val cents = priceCents ?: return@Button
-                    val stock = parsedQuantity ?: return@Button
-                    mainViewModel.createProduct(
-                        branchId = branch.id,
-                        name = itemName.trim(),
-                        categoryName = itemCategory.trim().ifBlank { null },
-                        priceCents = cents,
-                        stock = stock,
-                        onCreated = onBack,
-                    )
-                },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                enabled = canManage && formValid,
-            ) {
-                Text(
-                    text = "Create Item",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                )
-            }
-        }
     }
 }
+
+// endregion
+
+// region ── Error Helper ─────────────────────────────────────────────────────────
+
+@Composable
+private fun FieldError(message: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 4.dp, start = 2.dp),
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.outline_error_outline_24),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+}
+
+// endregion
