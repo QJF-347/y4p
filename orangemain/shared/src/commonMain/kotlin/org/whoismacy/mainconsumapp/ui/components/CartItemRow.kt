@@ -194,8 +194,18 @@ private fun QuantityStepper(
                 value = fieldValue,
                 onValueChange = { new ->
                     val digits = new.text.filter { it.isDigit() }.take(4)
-                    fieldValue = TextFieldValue(digits, TextRange(digits.length))
-                    digits.toIntOrNull()?.let(onSetQuantity)
+                    val typed = digits.toIntOrNull()
+                    if (typed == null) {
+                        // Let the field be cleared mid-edit; it snaps back to the
+                        // current quantity when focus leaves.
+                        fieldValue = TextFieldValue("", TextRange(0))
+                    } else {
+                        // Never show a quantity the cart cannot hold: zero and
+                        // anything above the stock on hand are clamped as typed.
+                        val clamped = typed.coerceIn(1, maxQuantity.coerceAtLeast(1)).toString()
+                        fieldValue = TextFieldValue(clamped, TextRange(clamped.length))
+                        onSetQuantity(clamped.toInt())
+                    }
                 },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.titleMedium.copy(
