@@ -75,6 +75,23 @@ class CartRepository {
         }
     }
 
+    /**
+     * Sets an item straight to the quantity the cashier typed, clamped to the
+     * stock on hand. Used by the editable quantity field, where stepping one at
+     * a time to a large number is too slow.
+     */
+    fun setQuantity(item: CartItem, quantity: Int) {
+        _cartItems.update { current ->
+            current.map {
+                if (it.product.id == item.product.id) {
+                    it.copy(quantity = quantity.coerceIn(1, it.product.stockQuantity.coerceAtLeast(1)))
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
     fun decreaseQuantity(item: CartItem) {
         _cartItems.update { current ->
             current.mapNotNull {
