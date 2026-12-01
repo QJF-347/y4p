@@ -50,7 +50,6 @@ fun ReceiptView(
         ReceiptDivider()
         Spacer(modifier = Modifier.height(8.dp))
         
-        // Transaction Info
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(text = "Date: ${sale.createdAt}", color = Color.Black, fontSize = 12.sp) // Needs formatting in real app
             Text(text = "Receipt #: ${sale.receiptNumber}", color = Color.Black, fontSize = 12.sp)
@@ -61,7 +60,6 @@ fun ReceiptView(
         ReceiptDivider()
         Spacer(modifier = Modifier.height(8.dp))
         
-        // Items
         items.forEach { item ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -82,7 +80,6 @@ fun ReceiptView(
         ReceiptDivider()
         Spacer(modifier = Modifier.height(8.dp))
         
-        // Totals
         ReceiptRow("Subtotal:", CurrencyFormatter.format(sale.subtotal))
         ReceiptRow("VAT (16%):", CurrencyFormatter.format(sale.taxAmount))
         
@@ -106,7 +103,6 @@ fun ReceiptView(
         ReceiptDivider()
         Spacer(modifier = Modifier.height(8.dp))
         
-        // Payment Info
         if (sale.paymentMethod == PaymentMethod.SPLIT) {
             ReceiptRow("Cash:", CurrencyFormatter.format(sale.cashAmount))
             ReceiptRow("M-PESA:", CurrencyFormatter.format(sale.totalAmount - sale.cashAmount))
@@ -126,16 +122,14 @@ fun ReceiptView(
         ReceiptDivider()
         Spacer(modifier = Modifier.height(16.dp))
         
-        // Footer
-        Text(text = "Thank you for shopping!", color = Color.Black, fontSize = 12.sp)
-        Text(text = "COME AGAIN 😊", fontWeight = FontWeight.Bold, color = Color.Black, fontSize = 14.sp)
+        Text(text = "Thank you for shopping with Us!", color = Color.Black, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun ReceiptDivider() {
     Text(
-        text = "-".repeat(45), // Simple dashed line for receipt feel
+        text = "-".repeat(45),
         color = Color.Black,
         maxLines = 1,
         fontFamily = FontFamily.Monospace,

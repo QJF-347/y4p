@@ -1,6 +1,7 @@
 package org.whoismacy.mainconsumapp.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,16 +10,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import orangemain.shared.generated.resources.Res
@@ -34,6 +52,7 @@ fun CartItemRow(
     item: CartItem,
     onIncreaseQuantity: (CartItem) -> Unit,
     onDecreaseQuantity: (CartItem) -> Unit,
+    onSetQuantity: (CartItem, Int) -> Unit,
     onRemoveItem: (CartItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -86,9 +105,10 @@ fun CartItemRow(
             ) {
                 QuantityStepper(
                     quantity = item.quantity,
-                    canIncrease = item.quantity < item.product.stockQuantity,
+                    maxQuantity = item.product.stockQuantity,
                     onIncrease = { onIncreaseQuantity(item) },
-                    onDecrease = { onDecreaseQuantity(item) }
+                    onDecrease = { onDecreaseQuantity(item) },
+                    onSetQuantity = { quantity -> onSetQuantity(item, quantity) }
                 )
 
                 if (item.quantity >= item.product.stockQuantity) {
@@ -115,15 +135,42 @@ fun CartItemRow(
     }
 }
 
+/**
+ * Quantity control for one cart line. The +/- buttons step by one, and tapping
+ * the number turns it into a field so the cashier can type a target quantity
+ * directly (clamped to the stock on hand).
+ */
 @Composable
 private fun QuantityStepper(
     quantity: Int,
-    canIncrease: Boolean,
+    maxQuantity: Int,
     onIncrease: () -> Unit,
-    onDecrease: () -> Unit
+    onDecrease: () -> Unit,
+    onSetQuantity: (Int) -> Unit
 ) {
+    val canIncrease = quantity < maxQuantity
+    var fieldValue by remember { mutableStateOf(TextFieldValue(quantity.toString())) }
+    var isFocused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    // Mirror changes made with the +/- buttons (or a stock cap) whenever the
+    // cashier is not mid-typing in the field.
+    LaunchedEffect(quantity, isFocused) {
+        if (!isFocused && fieldValue.text != quantity.toString()) {
+            fieldValue = TextFieldValue(quantity.toString())
+        }
+    }
+
+    // Stepping moves focus out of the field first, so the number shown follows
+    // the new quantity instead of the value the cashier was typing.
+    fun step(action: () -> Unit) {
+        focusManager.clearFocus()
+        action()
+    }
+
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -132,27 +179,60 @@ private fun QuantityStepper(
             modifier = Modifier.padding(horizontal = 2.dp)
         ) {
             IconButton(
-                onClick = onDecrease,
-                modifier = Modifier.size(30.dp)
+                onClick = { step(onDecrease) },
+                modifier = Modifier.size(44.dp)
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.remove),
                     contentDescription = "Decrease quantity",
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
-            Text(
-                text = quantity.toString(),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 6.dp)
+
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = { new ->
+                    val digits = new.text.filter { it.isDigit() }.take(4)
+                    fieldValue = TextFieldValue(digits, TextRange(digits.length))
+                    digits.toIntOrNull()?.let(onSetQuantity)
+                },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                ),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = {
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                }),
+                modifier = Modifier
+                    .widthIn(min = 48.dp)
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .onFocusChanged { focusState ->
+                        isFocused = focusState.isFocused
+                        // Select the whole number so the first key replaces it.
+                        if (focusState.isFocused) {
+                            fieldValue = fieldValue.copy(
+                                selection = TextRange(0, fieldValue.text.length)
+                            )
+                        }
+                    }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
             )
+
             IconButton(
-                onClick = onIncrease,
+                onClick = { step(onIncrease) },
                 enabled = canIncrease,
-                modifier = Modifier.size(30.dp)
+                modifier = Modifier.size(44.dp)
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.add),
@@ -162,7 +242,7 @@ private fun QuantityStepper(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                     },
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }

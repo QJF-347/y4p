@@ -93,6 +93,19 @@ class PosViewModel(
         cartRepository.decreaseQuantity(item)
     }
 
+    /** Jump straight to a typed quantity instead of tapping +/- repeatedly. */
+    fun setQuantity(item: CartItem, quantity: Int) {
+        val latestProduct = state.value.products.find { it.id == item.product.id }
+        cartRepository.setQuantity(
+            if (latestProduct != null && latestProduct.stockQuantity != item.product.stockQuantity) {
+                item.copy(product = latestProduct)
+            } else {
+                item
+            },
+            quantity,
+        )
+    }
+
     fun removeFromCart(item: CartItem) {
         cartRepository.removeFromCart(item)
     }

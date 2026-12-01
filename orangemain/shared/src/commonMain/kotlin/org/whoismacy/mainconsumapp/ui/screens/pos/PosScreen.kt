@@ -53,7 +53,6 @@ import orangemain.shared.generated.resources.Res
 import orangemain.shared.generated.resources.shopping_cart
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.annotation.KoinExperimentalAPI
 import org.whoismacy.mainconsumapp.data.model.CartItem
 import org.whoismacy.mainconsumapp.data.model.Product
 import org.whoismacy.mainconsumapp.ui.components.CartItemRow
@@ -62,7 +61,6 @@ import org.whoismacy.mainconsumapp.ui.components.SearchBar
 import org.whoismacy.mainconsumapp.util.CurrencyFormatter
 import kotlin.math.roundToInt
 
-@OptIn(KoinExperimentalAPI::class)
 @Composable
 fun PosScreen(
     onNavigateToCheckout: (Double) -> Unit,
@@ -104,6 +102,7 @@ fun PosScreen(
                 onAddToCart = viewModel::addToCart,
                 onIncreaseQuantity = viewModel::increaseQuantity,
                 onDecreaseQuantity = viewModel::decreaseQuantity,
+                onSetQuantity = viewModel::setQuantity,
                 onRemoveItem = viewModel::removeFromCart,
                 onClearCart = viewModel::clearCart,
                 onNavigateToCheckout = onNavigateToCheckout
@@ -120,6 +119,7 @@ fun PosScreen(
                 onAddToCart = viewModel::addToCart,
                 onIncreaseQuantity = viewModel::increaseQuantity,
                 onDecreaseQuantity = viewModel::decreaseQuantity,
+                onSetQuantity = viewModel::setQuantity,
                 onRemoveItem = viewModel::removeFromCart,
                 onClearCart = viewModel::clearCart,
                 onNavigateToCheckout = onNavigateToCheckout
@@ -128,9 +128,6 @@ fun PosScreen(
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Layouts                                                             */
-/* ------------------------------------------------------------------ */
 
 @Composable
 private fun CompactPosLayout(
@@ -145,6 +142,7 @@ private fun CompactPosLayout(
     onAddToCart: (Product) -> Unit,
     onIncreaseQuantity: (CartItem) -> Unit,
     onDecreaseQuantity: (CartItem) -> Unit,
+    onSetQuantity: (CartItem, Int) -> Unit,
     onRemoveItem: (CartItem) -> Unit,
     onClearCart: () -> Unit,
     onNavigateToCheckout: (Double) -> Unit
@@ -191,6 +189,7 @@ private fun CompactPosLayout(
                     state = state,
                     onIncreaseQuantity = onIncreaseQuantity,
                     onDecreaseQuantity = onDecreaseQuantity,
+                    onSetQuantity = onSetQuantity,
                     onRemoveItem = onRemoveItem,
                     onClearCart = onClearCart,
                     onNavigateToCheckout = onNavigateToCheckout,
@@ -215,6 +214,7 @@ private fun ExpandedPosLayout(
     onAddToCart: (Product) -> Unit,
     onIncreaseQuantity: (CartItem) -> Unit,
     onDecreaseQuantity: (CartItem) -> Unit,
+    onSetQuantity: (CartItem, Int) -> Unit,
     onRemoveItem: (CartItem) -> Unit,
     onClearCart: () -> Unit,
     onNavigateToCheckout: (Double) -> Unit
@@ -243,6 +243,7 @@ private fun ExpandedPosLayout(
             state = state,
             onIncreaseQuantity = onIncreaseQuantity,
             onDecreaseQuantity = onDecreaseQuantity,
+            onSetQuantity = onSetQuantity,
             onRemoveItem = onRemoveItem,
             onClearCart = onClearCart,
             onNavigateToCheckout = onNavigateToCheckout,
@@ -461,6 +462,7 @@ private fun CartContent(
     state: PosState,
     onIncreaseQuantity: (CartItem) -> Unit,
     onDecreaseQuantity: (CartItem) -> Unit,
+    onSetQuantity: (CartItem, Int) -> Unit,
     onRemoveItem: (CartItem) -> Unit,
     onClearCart: () -> Unit,
     onNavigateToCheckout: (Double) -> Unit,
@@ -504,6 +506,7 @@ private fun CartContent(
                             item = item,
                             onIncreaseQuantity = { onIncreaseQuantity(it) },
                             onDecreaseQuantity = { onDecreaseQuantity(it) },
+                            onSetQuantity = { cartItem, quantity -> onSetQuantity(cartItem, quantity) },
                             onRemoveItem = { onRemoveItem(it) }
                         )
                     }
