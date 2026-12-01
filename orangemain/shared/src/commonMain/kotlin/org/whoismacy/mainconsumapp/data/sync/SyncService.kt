@@ -7,6 +7,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import org.whoismacy.mainconsumapp.data.local.OrangeDatabase
 import org.whoismacy.mainconsumapp.data.local.SaleEntity
 import org.whoismacy.mainconsumapp.data.remote.BackendApi
@@ -63,8 +65,8 @@ class SyncService(
     /** Sends the heartbeat with the current outbox depth for the admin device register. */
     suspend fun heartbeat() {
         val pending =
-            database.productQueries.selectUnsynced().executeAsList().size +
-                database.saleQueries.selectUnsynced().executeAsList().size
+            database.productQueries.selectUnsynced().awaitAsList().size +
+                database.saleQueries.selectUnsynced().awaitAsList().size
         api.heartbeat(outboxPending = pending)
     }
 
@@ -76,8 +78,8 @@ class SyncService(
         val config = settings.current()
             ?: return PushOutcome(configured = false, attempted = 0, synced = 0, failures = emptyList())
 
-        val products = database.productQueries.selectUnsynced().executeAsList().take(MAX_PRODUCTS)
-        val sales = database.saleQueries.selectUnsynced().executeAsList().take(MAX_SALES)
+        val products = database.productQueries.selectUnsynced().awaitAsList().take(MAX_PRODUCTS)
+        val sales = database.saleQueries.selectUnsynced().awaitAsList().take(MAX_SALES)
         if (products.isEmpty() && sales.isEmpty()) {
             return PushOutcome(configured = true, attempted = 0, synced = 0, failures = emptyList())
         }
@@ -87,14 +89,14 @@ class SyncService(
         // pushed with the pre-sale counter or the server ends up short by those units.
         val soldByProduct = buildMap<String, Int> {
             for (sale in sales) {
-                for (item in database.saleItemQueries.selectBySaleId(sale.id).executeAsList()) {
+                for (item in database.saleItemQueries.selectBySaleId(sale.id).awaitAsList()) {
                     put(item.product_id, (get(item.product_id) ?: 0) + item.quantity.toInt())
                 }
             }
         }
         // Only categories that came from the server carry a uuid this backend accepts.
         val serverCategoryIds = database.categoryQueries.selectAll()
-            .executeAsList()
+            .awaitAsList()
             .filter { UUID.matches(it.id) }
             .associate { it.name to it.id }
 
@@ -177,11 +179,11 @@ class SyncService(
             // Build from the whole local table (not just this page) so products pulled in a
             // later page still resolve categories pulled earlier.
             val categoryNames = database.categoryQueries.selectAll()
-                .executeAsList()
+                .awaitAsList()
                 .associate { it.id to it.name }
 
             for (product in page.changes.products) {
-                val existing = database.productQueries.selectById(product.id).executeAsOneOrNull()
+                val existing = database.productQueries.selectById(product.id).awaitAsOneOrNull()
                 if (existing != null && existing.synced == 0L) continue // Local edit wins until it is pushed.
 
                 database.productQueries.insert(
@@ -205,7 +207,7 @@ class SyncService(
             }
 
             for (sale in page.changes.sales) {
-                val existing = database.saleQueries.selectById(sale.id).executeAsOneOrNull() ?: continue
+                val existing = database.saleQueries.selectById(sale.id).awaitAsOneOrNull() ?: continue
                 if (existing.payment_status == sale.paymentStatus && existing.mpesa_ref == sale.mpesaReceipt) continue
                 database.saleQueries.updatePayment(sale.paymentStatus, sale.mpesaReceipt, sale.id)
                 salesUpdated += 1
@@ -235,8 +237,8 @@ class SyncService(
         )
     }
 
-    private fun SaleEntity.toPush(cashierId: String, cashierName: String, deviceId: String): SalePush? {
-        val items = database.saleItemQueries.selectBySaleId(id).executeAsList()
+    private suspend fun SaleEntity.toPush(cashierId: String, cashierName: String, deviceId: String): SalePush? {
+        val items = database.saleItemQueries.selectBySaleId(id).awaitAsList()
         if (items.isEmpty()) return null
         val createdAt = utcIso(created_at)
         return SalePush(

@@ -1,5 +1,6 @@
 package org.whoismacy.mainconsumapp.data.repository
 
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import kotlinx.coroutines.Dispatchers
@@ -39,7 +40,7 @@ class SettingsRepository(private val database: OrangeDatabase) {
         }
 
     suspend fun current(): DeviceSettings? = withContext(Dispatchers.Default) {
-        queries.select().executeAsOneOrNull()?.toSettings()
+        queries.select().awaitAsOneOrNull()?.toSettings()
     }
 
     /**
@@ -54,7 +55,7 @@ class SettingsRepository(private val database: OrangeDatabase) {
         cashierName: String,
     ) {
         withContext(Dispatchers.Default) {
-            val existing = queries.select().executeAsOneOrNull()
+            val existing = queries.select().awaitAsOneOrNull()
             val normalizedUrl = baseUrl.trim().trimEnd('/')
             val normalizedToken = deviceToken.trim()
             val normalizedDevice = deviceId.trim()

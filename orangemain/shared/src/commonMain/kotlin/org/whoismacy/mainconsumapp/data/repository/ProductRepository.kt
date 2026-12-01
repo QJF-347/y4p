@@ -47,7 +47,7 @@ class ProductRepository(
             .map { it?.toProduct() }
     }
 
-    fun insertProduct(product: Product) {
+    suspend fun insertProduct(product: Product) {
         val now = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).toString()
         queries.insert(
             id = product.id,
@@ -66,7 +66,7 @@ class ProductRepository(
         )
     }
 
-    fun updateStock(productId: String, newQuantity: Int) {
+    suspend fun updateStock(productId: String, newQuantity: Int) {
         val now = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).toString()
         queries.updateStock(
             stock_quantity = newQuantity.toLong(),
@@ -75,7 +75,7 @@ class ProductRepository(
         )
     }
 
-    fun deleteProduct(productId: String) {
+    suspend fun deleteProduct(productId: String) {
         val now = clock.now().toLocalDateTime(TimeZone.currentSystemDefault()).toString()
         queries.delete(updated_at = now, id = productId)
     }

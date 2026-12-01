@@ -1,5 +1,6 @@
 package org.whoismacy.mainconsumapp.data.repository
 
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
@@ -61,7 +62,7 @@ class TransactionRepository(
             }
     }
 
-    fun completeSale(
+    suspend fun completeSale(
         saleId: String,
         cartItems: List<CartItem>,
         paymentMethod: PaymentMethod,
@@ -150,15 +151,15 @@ class TransactionRepository(
     }
 
     /** Applies the server-owned M-Pesa outcome (API_CONTRACT §4.1). */
-    fun applyPaymentOutcome(saleId: String, status: PaymentStatus, mpesaRef: String?) {
+    suspend fun applyPaymentOutcome(saleId: String, status: PaymentStatus, mpesaRef: String?) {
         saleQueries.updatePayment(status.name, mpesaRef, saleId)
     }
 
     /** True once the backend has acknowledged this sale, so an STK push is safe to start. */
-    fun isSaleSynced(saleId: String): Boolean =
-        saleQueries.selectById(saleId).executeAsOneOrNull()?.synced == 1L
+    suspend fun isSaleSynced(saleId: String): Boolean =
+        saleQueries.selectById(saleId).awaitAsOneOrNull()?.synced == 1L
 
-    private fun generateReceiptNumber(date: LocalDate, deviceTag: String?): String {
+    private suspend fun generateReceiptNumber(date: LocalDate, deviceTag: String?): String {
         val dateStr = "${date.year}${date.month.number.toString().padStart(2, '0')}${date.day.toString().padStart(2, '0')}"
         // A short per-device tag keeps two tills in the same branch from minting the
         // same receipt; the backend enforces UNIQUE(branch_id, receipt_number).
@@ -168,7 +169,7 @@ class TransactionRepository(
             ?.uppercase()
             ?.ifBlank { null }
             ?: "LOCL"
-        val lastReceipt = saleQueries.getLastReceiptNumber().executeAsOneOrNull()
+        val lastReceipt = saleQueries.getLastReceiptNumber().awaitAsOneOrNull()
         val sequence = if (lastReceipt != null && lastReceipt.contains("-$dateStr-")) {
             val lastSeq = lastReceipt.substringAfterLast("-").toIntOrNull() ?: 0
             lastSeq + 1
