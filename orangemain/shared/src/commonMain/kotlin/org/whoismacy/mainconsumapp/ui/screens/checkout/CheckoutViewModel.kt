@@ -159,7 +159,7 @@ class CheckoutViewModel(
         val phoneNumber = _state.value.phoneNumberText
         val items = cartRepository.cartItems.value
         if (!isPlausibleKenyanMsisdn(phoneNumber)) {
-            _state.update { it.copy(paymentError = "Enter a valid Safaricom number, e.g. 0712345678") }
+            _state.update { it.copy(paymentError = "Enter a 10-digit M-PESA number, e.g. 0712345678") }
             return
         }
 
@@ -323,7 +323,7 @@ class CheckoutViewModel(
             return
         }
         if (!isPlausibleKenyanMsisdn(phone)) {
-            _state.update { it.copy(paymentError = "Enter a valid Safaricom number, e.g. 0712345678") }
+            _state.update { it.copy(paymentError = "Enter a 10-digit M-PESA number, e.g. 0712345678") }
             return
         }
         val items = cartRepository.cartItems.value
@@ -379,7 +379,7 @@ class CheckoutViewModel(
         val sale = _state.value.pendingSplitSale ?: return
         val phone = _state.value.pendingSplitPhone ?: _state.value.phoneNumberText
         if (!isPlausibleKenyanMsisdn(phone)) {
-            _state.update { it.copy(paymentError = "Enter a valid Safaricom number, e.g. 0712345678") }
+            _state.update { it.copy(paymentError = "Enter a 10-digit M-PESA number, e.g. 0712345678") }
             return
         }
         _state.update { it.copy(isProcessing = true, paymentStatus = "Retrying M-PESA…", paymentError = null) }
@@ -492,14 +492,12 @@ class CheckoutViewModel(
         _state.update { it.copy(showReceipt = false) }
     }
 
-    private fun isPlausibleKenyanMsisdn(raw: String): Boolean {
-        val digits = raw.filter { it.isDigit() }
-        return digits.length == 9 ||
-            (digits.length == 10 && digits.startsWith("0")) ||
-            (digits.length == 12 && digits.startsWith("254"))
-    }
+    /** A Kenyan M-PESA number is exactly 10 digits, e.g. 0712345678. */
+    private fun isPlausibleKenyanMsisdn(raw: String): Boolean =
+        raw.filter { it.isDigit() }.length == MPESA_PHONE_DIGITS
 
     private companion object {
+        const val MPESA_PHONE_DIGITS = 10
         const val DEFAULT_POLL_MS = 2_000L
         const val POLL_TIMEOUT_MS = 120_000L
     }

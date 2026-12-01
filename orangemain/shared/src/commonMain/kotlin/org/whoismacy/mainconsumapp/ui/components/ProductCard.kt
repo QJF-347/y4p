@@ -43,12 +43,13 @@ fun ProductCard(
 ) {
     val shape = RoundedCornerShape(18.dp)
     val inCart = quantityInCart > 0
+    val maxedOut = quantityInCart >= product.stockQuantity
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .clickable { onClick(product) },
+            .clickable(enabled = !maxedOut) { onClick(product) },
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(
@@ -127,13 +128,19 @@ fun ProductCard(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)),
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant.copy(
+                                alpha = if (maxedOut) 0.35f else 0.7f
+                            )
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.add),
-                        contentDescription = "Add to cart",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentDescription = if (maxedOut) "Stock limit reached" else "Add to cart",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                            alpha = if (maxedOut) 0.35f else 1f
+                        ),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -141,21 +148,27 @@ fun ProductCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            StockLabel(stockQuantity = product.stockQuantity)
+            StockLabel(
+                stockQuantity = product.stockQuantity,
+                quantityInCart = quantityInCart
+            )
         }
     }
 }
 
 @Composable
-private fun StockLabel(stockQuantity: Int) {
+private fun StockLabel(stockQuantity: Int, quantityInCart: Int) {
     val isOutOfStock = stockQuantity <= 0
     val isLowStock = stockQuantity in 1..5
+    val allStockInCart = stockQuantity > 0 && quantityInCart >= stockQuantity
     val label = when {
         isOutOfStock -> "Out of stock"
+        allStockInCart -> "All $stockQuantity in cart · limit reached"
         isLowStock -> "Low stock · $stockQuantity left"
         else -> "$stockQuantity in stock"
     }
     val color = when {
+        allStockInCart -> MaterialTheme.colorScheme.primary
         isOutOfStock || isLowStock -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -172,7 +185,7 @@ private fun StockLabel(stockQuantity: Int) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (isOutOfStock || isLowStock) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (isOutOfStock || isLowStock || allStockInCart) FontWeight.SemiBold else FontWeight.Normal,
             color = color
         )
     }

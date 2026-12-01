@@ -556,7 +556,8 @@ private fun MpesaPane(
             onClick = { viewModel.setKeypadTarget(KeypadTarget.MPESA_PHONE) },
         )
         Text(
-            text = "The customer will get an STK prompt to authorise the payment.",
+            text = "Must be 10 digits, e.g. 0712345678. " +
+                "The customer will get an STK prompt to authorise the payment.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -948,6 +949,9 @@ private fun CheckoutReceiptDialog(
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
+/** Kenyan mobile numbers are 10 digits, e.g. 0712345678. */
+private const val MPESA_PHONE_DIGITS = 10
+
 private data class Tender(
     val amountReceived: Double,
     val change: Double,
@@ -966,7 +970,7 @@ private fun tenderOf(state: CheckoutState, totalAmount: Double): Tender {
     val splitMpesa = (totalAmount - splitCash).coerceAtLeast(0.0)
     val splitMpesaCents = (splitMpesa * 100).roundToLong()
     val phoneDigits = state.phoneNumberText.filter { it.isDigit() }
-    val canSendStk = phoneDigits.length >= 9
+    val canSendStk = phoneDigits.length == MPESA_PHONE_DIGITS
     return Tender(
         amountReceived = amountReceived,
         change = (amountReceived - totalAmount).coerceAtLeast(0.0),
@@ -1009,7 +1013,8 @@ private fun appendAmount(current: String, char: String): String? {
 private fun appendPhone(current: String, char: String): String? {
     if (!char[0].isDigit()) return null
     val next = current + char
-    return if (next.filter { it.isDigit() }.length > 12) null else next
+    // A Kenyan M-PESA number is exactly 10 digits; extra keys are ignored.
+    return if (next.filter { it.isDigit() }.length > MPESA_PHONE_DIGITS) null else next
 }
 
 private fun dropLast(text: String): String = if (text.isEmpty()) text else text.dropLast(1)

@@ -86,9 +86,18 @@ fun CartItemRow(
             ) {
                 QuantityStepper(
                     quantity = item.quantity,
+                    canIncrease = item.quantity < item.product.stockQuantity,
                     onIncrease = { onIncreaseQuantity(item) },
                     onDecrease = { onDecreaseQuantity(item) }
                 )
+
+                if (item.quantity >= item.product.stockQuantity) {
+                    Text(
+                        text = "Max ${item.product.stockQuantity} in stock",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
                 IconButton(
                     onClick = { onRemoveItem(item) },
@@ -109,6 +118,7 @@ fun CartItemRow(
 @Composable
 private fun QuantityStepper(
     quantity: Int,
+    canIncrease: Boolean,
     onIncrease: () -> Unit,
     onDecrease: () -> Unit
 ) {
@@ -141,12 +151,17 @@ private fun QuantityStepper(
             )
             IconButton(
                 onClick = onIncrease,
+                enabled = canIncrease,
                 modifier = Modifier.size(30.dp)
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.add),
                     contentDescription = "Increase quantity",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (canIncrease) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    },
                     modifier = Modifier.size(16.dp)
                 )
             }
