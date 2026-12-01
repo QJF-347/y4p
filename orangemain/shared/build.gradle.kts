@@ -73,6 +73,7 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.sqldelight.runtime)
             implementation(libs.sqldelight.coroutines)
+            implementation(libs.sqldelight.async.extensions)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.json)
@@ -108,6 +109,9 @@ sqldelight {
     databases {
         create("OrangeDatabase") {
             packageName.set("org.whoismacy.mainconsumapp.data.local")
+            // The web driver runs SQLite in a worker and is asynchronous, so the
+            // generated API has to be async for all targets.
+            generateAsync.set(true)
         }
     }
 }

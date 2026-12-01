@@ -29,7 +29,7 @@ class CategoryRepository(private val database: OrangeDatabase) {
             }
     }
 
-    fun insertCategory(category: Category) {
+    suspend fun insertCategory(category: Category) {
         queries.insert(
             id = category.id,
             name = category.name,
@@ -39,11 +39,11 @@ class CategoryRepository(private val database: OrangeDatabase) {
         )
     }
 
-    fun deleteCategory(categoryId: String) {
+    suspend fun deleteCategory(categoryId: String) {
         queries.delete(categoryId)
     }
 
-    fun insertDefaultCategories() {
+    suspend fun insertDefaultCategories() {
         val defaults = listOf(
             Category(id = "cat_general", name = "General", color = "#FF8B5000", icon = "🏷️", sortOrder = 0),
             Category(id = "cat_beverages", name = "Beverages", color = "#FF1976D2", icon = "🥤", sortOrder = 1),

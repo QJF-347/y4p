@@ -9,8 +9,6 @@ import kotlinx.serialization.json.Json
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
-import org.whoismacy.mainconsumapp.data.local.DatabaseDriverFactory
-import org.whoismacy.mainconsumapp.data.local.createDatabase
 import org.whoismacy.mainconsumapp.data.remote.BackendApi
 import org.whoismacy.mainconsumapp.data.repository.CartRepository
 import org.whoismacy.mainconsumapp.data.repository.CategoryRepository
@@ -44,7 +42,6 @@ val networkModule = module {
 }
 
 val dataModule = module {
-    single { createDatabase(get<DatabaseDriverFactory>()) }
     single { ProductRepository(get(), get()) }
     single { TransactionRepository(get(), get()) }
     single { CategoryRepository(get()) }

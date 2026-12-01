@@ -14,7 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.koin.androidContext
+import org.whoismacy.mainconsumapp.data.local.DatabaseDriverFactory
 import org.whoismacy.mainconsumapp.di.initKoin
 import org.whoismacy.mainconsumapp.ui.components.ClipboardReader
 import org.whoismacy.mainconsumapp.ui.components.LocalClipboardReader
@@ -26,8 +28,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        initKoin {
-            androidContext(applicationContext)
+        runBlocking {
+            initKoin(DatabaseDriverFactory(applicationContext)) {
+                androidContext(applicationContext)
+            }
         }
 
         setContent {

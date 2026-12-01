@@ -1,26 +1,28 @@
 package org.whoismacy.mainconsumapp.data.local
 
+import app.cash.sqldelight.async.coroutines.synchronous
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import java.io.File
 
 actual class DatabaseDriverFactory {
-    actual fun createDriver(): SqlDriver {
+    actual suspend fun createDriver(): SqlDriver {
         val dbDir = File(System.getProperty("user.home"), ".orangepos")
         dbDir.mkdirs()
         val dbFile = File(dbDir, "orange_pos.db")
         val driver = JdbcSqliteDriver("jdbc:sqlite:${dbFile.absolutePath}")
 
         // JdbcSqliteDriver does not track schema versions, so migrate by hand.
-        val target = OrangeDatabase.Schema.version
+        val schema = OrangeDatabase.Schema.synchronous()
+        val target = schema.version
         if (!tableExists(driver, "SaleEntity")) {
-            OrangeDatabase.Schema.create(driver)
+            schema.create(driver)
             setUserVersion(driver, target)
         } else {
             val current = maxOf(userVersion(driver), 1L)
             if (current < target) {
-                OrangeDatabase.Schema.migrate(driver, current, target)
+                schema.migrate(driver, current, target)
                 setUserVersion(driver, target)
             }
         }
