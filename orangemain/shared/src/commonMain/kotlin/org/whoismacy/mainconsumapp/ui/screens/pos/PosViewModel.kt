@@ -45,6 +45,7 @@ class PosViewModel(
         job = viewModelScope.launch {
             productRepository.getAllProducts().collect { products ->
                 _state.update { it.copy(products = products, isLoading = false) }
+                cartRepository.reconcileStock(products)
             }
         }
     }
@@ -68,6 +69,7 @@ class PosViewModel(
             }
             flow.collect { products ->
                 _state.update { it.copy(products = products) }
+                cartRepository.reconcileStock(products)
             }
         }
     }
@@ -77,7 +79,14 @@ class PosViewModel(
     }
 
     fun increaseQuantity(item: CartItem) {
-        cartRepository.increaseQuantity(item)
+        val latestProduct = state.value.products.find { it.id == item.product.id }
+        cartRepository.increaseQuantity(
+            if (latestProduct != null && latestProduct.stockQuantity != item.product.stockQuantity) {
+                item.copy(product = latestProduct)
+            } else {
+                item
+            }
+        )
     }
 
     fun decreaseQuantity(item: CartItem) {

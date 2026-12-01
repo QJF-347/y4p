@@ -12,11 +12,23 @@ class CartRepository {
     val cartItems: StateFlow<List<CartItem>> = _cartItems.asStateFlow()
 
     fun addToCart(product: Product) {
+        if (product.stockQuantity <= 0) return
         _cartItems.update { current ->
             val existing = current.find { it.product.id == product.id }
             if (existing != null) {
                 current.map {
-                    if (it.product.id == product.id) it.copy(quantity = it.quantity + 1) else it
+                    if (it.product.id == product.id) {
+                        it.copy(
+                            product = product,
+                            quantity = if (it.quantity < product.stockQuantity) {
+                                it.quantity + 1
+                            } else {
+                                it.quantity
+                            }
+                        )
+                    } else {
+                        it
+                    }
                 }
             } else {
                 current + CartItem(product = product, quantity = 1)
@@ -27,7 +39,38 @@ class CartRepository {
     fun increaseQuantity(item: CartItem) {
         _cartItems.update { current ->
             current.map {
-                if (it.product.id == item.product.id) it.copy(quantity = it.quantity + 1) else it
+                if (it.product.id == item.product.id) {
+                    if (it.quantity < it.product.stockQuantity) {
+                        it.copy(quantity = it.quantity + 1)
+                    } else {
+                        it
+                    }
+                } else {
+                    it
+                }
+            }
+        }
+    }
+
+    /**
+     * Keeps the cart within the stock reported by the latest product snapshot:
+     * quantities above the available stock are reduced, items with no stock left
+     * are removed, and each item's cached product is refreshed.
+     */
+    fun reconcileStock(products: List<Product>) {
+        if (products.isEmpty()) return
+        val productsById = products.associateBy { it.id }
+        _cartItems.update { current ->
+            current.mapNotNull { item ->
+                val latest = productsById[item.product.id] ?: return@mapNotNull item
+                when {
+                    latest.stockQuantity <= 0 -> null
+                    item.quantity > latest.stockQuantity ->
+                        item.copy(product = latest, quantity = latest.stockQuantity)
+                    item.product.stockQuantity != latest.stockQuantity ->
+                        item.copy(product = latest)
+                    else -> item
+                }
             }
         }
     }
