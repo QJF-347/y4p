@@ -1,0 +1,5 @@
+-dontwarn androidx.navigation.**
+-dontwarn androidx.lifecycle.**
+-dontwarn io.ktor.network.sockets.**
+-dontwarn io.ktor.utils.io.**
+-keep class androidx.compose.** { *; }
