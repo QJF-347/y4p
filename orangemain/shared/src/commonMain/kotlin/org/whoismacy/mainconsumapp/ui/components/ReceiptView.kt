@@ -37,9 +37,8 @@ fun ReceiptView(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Header
         Text(
-            text = "🍊 ORANGEMAIN STORE",
+            text = " ORANGEMAIN STORE",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = Color.Black

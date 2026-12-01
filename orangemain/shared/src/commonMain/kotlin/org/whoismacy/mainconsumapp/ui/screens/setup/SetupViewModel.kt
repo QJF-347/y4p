@@ -22,6 +22,8 @@ data class SetupState(
     val isSaving: Boolean = false,
     val message: String? = null,
     val error: String? = null,
+    /** Set once the settings are saved and the first sync succeeds. */
+    val savedSuccessfully: Boolean = false,
 ) {
     val canSave: Boolean
         get() = !isSaving && baseUrl.isNotBlank() && deviceToken.isNotBlank() &&
@@ -118,7 +120,7 @@ class SetupViewModel(
             return
         }
 
-        _state.update { it.copy(isSaving = true, error = null, message = null) }
+        _state.update { it.copy(isSaving = true, error = null, message = null, savedSuccessfully = false) }
 
         viewModelScope.launch {
             try {
@@ -135,6 +137,7 @@ class SetupViewModel(
                     it.copy(
                         baseUrl = settingsRepository.current()?.baseUrl ?: snapshot.baseUrl,
                         isSaving = false,
+                        savedSuccessfully = true,
                         message = buildString {
                             append("Connected. Server version ${pulled.serverVersion}, ")
                             append("${pulled.products} product(s) pulled")

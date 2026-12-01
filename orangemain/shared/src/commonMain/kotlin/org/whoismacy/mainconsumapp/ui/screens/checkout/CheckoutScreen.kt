@@ -66,6 +66,7 @@ import kotlin.math.roundToLong
 fun CheckoutScreen(
     totalAmount: Double,
     onNavigateBack: () -> Unit,
+    onNavigateHome: () -> Unit,
     viewModel: CheckoutViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -78,7 +79,8 @@ fun CheckoutScreen(
             cartItems = state.cartItems,
             onDismiss = {
                 viewModel.hideReceipt()
-                onNavigateBack()
+                // The sale is paid for: return the till to the home screen.
+                onNavigateHome()
             },
         )
     }
@@ -945,11 +947,6 @@ private fun CheckoutReceiptDialog(
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
-/** Kenyan mobile numbers are 10 digits, e.g. 0712345678. */
 private const val MPESA_PHONE_DIGITS = 10
 
 private data class Tender(
@@ -1013,13 +1010,11 @@ private fun appendAmount(current: String, char: String): String? {
 private fun appendPhone(current: String, char: String): String? {
     if (!char[0].isDigit()) return null
     val next = current + char
-    // A Kenyan M-PESA number is exactly 10 digits; extra keys are ignored.
     return if (next.filter { it.isDigit() }.length > MPESA_PHONE_DIGITS) null else next
 }
 
 private fun dropLast(text: String): String = if (text.isEmpty()) text else text.dropLast(1)
 
-/** "0712345678" -> "0712 345 678"; keeps whatever prefix the cashier typed. */
 private fun formatPhone(raw: String): String {
     val digits = raw.filter { it.isDigit() }
     if (digits.isEmpty()) return ""
