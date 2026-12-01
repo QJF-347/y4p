@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -41,11 +42,18 @@ import org.whoismacy.mainconsumapp.ui.components.LocalQrScanner
 @Composable
 fun SetupScreen(
     onNavigateBack: () -> Unit,
+    onSetupComplete: () -> Unit,
     viewModel: SetupViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val qrScanner = LocalQrScanner.current
     val clipboardReader = LocalClipboardReader.current
+
+    // A successful save and sync means the till is ready to sell, so take the
+    // cashier to the home screen instead of leaving them on the form.
+    LaunchedEffect(state.savedSuccessfully) {
+        if (state.savedSuccessfully) onSetupComplete()
+    }
 
     if (state.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

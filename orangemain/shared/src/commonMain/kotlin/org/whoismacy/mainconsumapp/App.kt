@@ -66,6 +66,16 @@ fun App() {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry?.destination
 
+            // Home is the Sales (POS) screen, the graph's start destination.
+            // Used once a till is set up and after a sale is paid for, so the
+            // cashier lands back on the grid instead of an empty checkout.
+            val navigateHome: () -> Unit = {
+                navController.navigate(Route.Sales) {
+                    popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+                    launchSingleTop = true
+                }
+            }
+
             val isTopLevelRoute = currentDestination?.hierarchy?.any {
                 it.hasRoute<Route.Sales>()  || it.hasRoute<Route.History>()
             } == true
@@ -219,14 +229,18 @@ fun App() {
                         val checkout = backStackEntry.toRoute<Route.Checkout>()
                         CheckoutScreen(
                             totalAmount = checkout.totalAmount,
-                            onNavigateBack = { navController.popBackStack() }
+                            onNavigateBack = { navController.popBackStack() },
+                            onNavigateHome = navigateHome,
                         )
                     }
                     composable<Route.History> {
                         HistoryScreen()
                     }
                     composable<Route.Setup> {
-                        SetupScreen(onNavigateBack = { navController.popBackStack() })
+                        SetupScreen(
+                            onNavigateBack = { navController.popBackStack() },
+                            onSetupComplete = navigateHome,
+                        )
                     }
                 }
             }
