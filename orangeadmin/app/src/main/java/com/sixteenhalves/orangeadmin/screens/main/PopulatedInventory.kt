@@ -31,7 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sixteenhalves.orangeadmin.R
@@ -68,14 +70,12 @@ fun PopulatedInventory(
                     title = "Total Items",
                     value = totalUnits.toString(),
                     subtitle = "In Stock",
-                    iconRes = R.drawable.baseline_warehouse_24,
                     modifier = Modifier.weight(1f),
                 )
                 InventoryOverviewCard(
                     title = "Low Stock",
                     value = lowStockCount.toString(),
                     subtitle = "Needs Attention",
-                    iconRes = R.drawable.outline_store_24,
                     isAlert = lowStockCount > 0,
                     modifier = Modifier.weight(1f),
                 )
@@ -165,7 +165,6 @@ private fun InventoryOverviewCard(
     title: String,
     value: String,
     subtitle: String,
-    iconRes: Int,
     modifier: Modifier = Modifier,
     isAlert: Boolean = false,
 ) {
@@ -185,22 +184,14 @@ private fun InventoryOverviewCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(contentColor.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
@@ -208,17 +199,9 @@ private fun InventoryOverviewCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = subtitle.uppercase(),
+                text = subtitle.capitalize(Locale.current),
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                 color = contentColor.copy(alpha = 0.75f),
                 maxLines = 1,

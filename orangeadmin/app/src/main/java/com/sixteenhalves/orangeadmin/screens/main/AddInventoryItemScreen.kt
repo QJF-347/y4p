@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -59,8 +60,6 @@ import com.sixteenhalves.orangeadmin.domain.UiState
 import com.sixteenhalves.orangeadmin.utils.InventoryInput
 import com.sixteenhalves.orangeadmin.utils.formatKes
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
-
-// region ── Main Screen ──────────────────────────────────────────────────────────
 
 @Composable
 fun AddInventoryItemScreen(
@@ -166,19 +165,12 @@ fun AddInventoryItemScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
             ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "Add to Branch Catalog",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }
 
-            // Bottom breathing clearance for keyboard and navigation bars
             Spacer(modifier = Modifier.height(32.dp))
         }
     }
@@ -237,12 +229,6 @@ private fun TopFormBar(
             shape = RoundedCornerShape(12.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.outline_check_24),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = "Save",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
@@ -336,7 +322,7 @@ private fun BranchSection(
                             .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                             .fillMaxWidth(),
                 )
-                androidx.compose.material3.DropdownMenu(
+                DropdownMenu(
                     expanded = branchExpanded,
                     onDismissRequest = { branchExpanded = false },
                 ) {
@@ -374,10 +360,6 @@ private fun BranchSection(
     }
 }
 
-// endregion
-
-// region ── Section 2 — Product Details ──────────────────────────────────────────
-
 @Composable
 private fun ProductDetailsSection(
     itemName: String,
@@ -410,10 +392,6 @@ private fun ProductDetailsSection(
         }
     }
 }
-
-// endregion
-
-// region ── Section 3 — Pricing & Stock ──────────────────────────────────────────
 
 @Composable
 private fun PricingStockSection(
@@ -466,7 +444,6 @@ private fun PricingStockSection(
                 }
             }
 
-            // Real-time batch valuation preview
             val totalValueCents =
                 if (priceCents != null && parsedQuantity != null && parsedQuantity > 0) {
                     priceCents * parsedQuantity
@@ -512,10 +489,6 @@ private fun PricingStockSection(
     }
 }
 
-// endregion
-
-// region ── Error Helper ─────────────────────────────────────────────────────────
-
 @Composable
 private fun FieldError(message: String) {
     Row(
@@ -536,5 +509,3 @@ private fun FieldError(message: String) {
         )
     }
 }
-
-// endregion

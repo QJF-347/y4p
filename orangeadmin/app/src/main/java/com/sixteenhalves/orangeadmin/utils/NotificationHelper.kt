@@ -30,7 +30,7 @@ object NotificationHelper {
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.baseline_inventory_2_24) // Fallback icon
+                .setSmallIcon(R.drawable.ic_stat_name)
                 .setContentTitle("Low Stock Alert: $itemName")
                 .setContentText("Only $remainingStock units remaining. Tap to restock.")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

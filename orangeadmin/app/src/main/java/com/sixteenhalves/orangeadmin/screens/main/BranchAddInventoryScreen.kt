@@ -351,12 +351,6 @@ private fun TopInventoryBar(
                             color = MaterialTheme.colorScheme.onPrimary,
                         )
                     } else {
-                        Icon(
-                            painter = painterResource(id = R.drawable.outline_check_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (hasChanges) "Save ($modifiedCount)" else "Save",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
