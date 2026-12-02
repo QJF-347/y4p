@@ -40,8 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -192,14 +190,6 @@ private fun DashboardHeader() {
 @Composable
 private fun MainSalesCard(summary: DashboardSummary) {
     val colors = MaterialTheme.colorScheme
-    val gradient =
-        Brush.linearGradient(
-            colors =
-                listOf(
-                    colors.primary,
-                    lerp(colors.primary, colors.tertiary, 0.45f),
-                ),
-        )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -207,7 +197,7 @@ private fun MainSalesCard(summary: DashboardSummary) {
         colors = CardDefaults.cardColors(containerColor = colors.primary),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Box(modifier = Modifier.background(gradient)) {
+        Box {
             // Soft decorative highlight for depth.
             Box(
                 modifier =
@@ -463,18 +453,7 @@ private fun BranchSalesChart(branches: List<BranchOverview>) {
                                         .fillMaxHeight(fraction = animatedHeight.coerceIn(0.02f, 1f))
                                         .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
                                         .background(
-                                            if (isTop) {
-                                                Brush.verticalGradient(
-                                                    listOf(colors.primary, lerp(colors.primary, colors.tertiary, 0.4f)),
-                                                )
-                                            } else {
-                                                Brush.verticalGradient(
-                                                    listOf(
-                                                        colors.primary.copy(alpha = 0.45f),
-                                                        colors.primary.copy(alpha = 0.18f),
-                                                    ),
-                                                )
-                                            },
+                                            if (isTop) colors.primary else colors.primary.copy(alpha = 0.45f),
                                         ),
                             )
                         }
