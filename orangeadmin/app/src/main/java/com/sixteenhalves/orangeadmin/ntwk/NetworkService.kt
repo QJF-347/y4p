@@ -78,6 +78,12 @@ interface NetworkService {
         @Path("id") id: String,
     ): Response<BranchDto>
 
+    /** Deletes (or deactivates) a branch. Hidden from the branch list afterwards. */
+    @DELETE("/api/v1/branches/{id}")
+    suspend fun deleteBranch(
+        @Path("id") id: String,
+    ): Response<Unit>
+
     @GET("/api/v1/branches/{id}/stats/today")
     suspend fun getBranchStatsToday(
         @Path("id") id: String,

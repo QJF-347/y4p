@@ -1,6 +1,5 @@
 package com.sixteenhalves.orangeadmin.domain
 
-/** v1 contract: stock at or below this threshold is considered low. */
 const val LOW_STOCK_THRESHOLD = 5
 
 data class Branch(

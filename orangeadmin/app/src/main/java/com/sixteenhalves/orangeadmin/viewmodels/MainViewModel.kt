@@ -165,6 +165,18 @@ class MainViewModel
             EventManager.triggerEvent(EventManager.AppEvent.ShowEvent(message))
         }
 
+        /**
+         * Re-reads the signed-in account. [init] runs before a login completes, so
+         * without this the owner role (and every action gated on [isOwner]) would stay
+         * stale until the app is restarted.
+         */
+        fun refreshUser() {
+            viewModelScope.launch {
+                val user = userRepository.getUser().getOrNull()
+                if (user != null) _user.value = user
+            }
+        }
+
         fun refreshAll() {
             refreshDashboard()
             refreshBranches()
@@ -347,6 +359,23 @@ class MainViewModel
                         onCreated(branch.id)
                     }.onFailure {
                         triggerEvent(it.userFacingMessage("Couldn't create branch"))
+                    }
+            }
+        }
+
+        fun deleteBranch(
+            branchId: String,
+            onDeleted: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                adminRepository
+                    .deleteBranch(branchId)
+                    .onSuccess {
+                        triggerEvent("Branch deleted")
+                        refreshAll()
+                        onDeleted()
+                    }.onFailure {
+                        triggerEvent(it.userFacingMessage("Couldn't delete branch"))
                     }
             }
         }
