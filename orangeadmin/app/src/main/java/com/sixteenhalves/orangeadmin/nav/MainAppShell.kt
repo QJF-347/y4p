@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -36,7 +35,6 @@ fun MainAppShell(
                     }
                 item(
                     onClick = { backStack.add(it.route) },
-                    label = { Text(it.title) },
                     icon = {
                         Icon(
                             painter = painterResource(it.icon),

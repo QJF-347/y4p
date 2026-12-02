@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -23,11 +22,14 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.domain.InventoryProduct
 import com.sixteenhalves.orangeadmin.utils.formatKes
+
+private val CardShape = RoundedCornerShape(24.dp)
 
 @Composable
 fun PopulatedInventory(
@@ -49,7 +53,7 @@ fun PopulatedInventory(
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
             InventoryHeader()
@@ -58,64 +62,91 @@ fun PopulatedInventory(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 InventoryOverviewCard(
                     title = "Total Items",
                     value = totalUnits.toString(),
                     subtitle = "In Stock",
+                    iconRes = R.drawable.baseline_warehouse_24,
                     modifier = Modifier.weight(1f),
                 )
                 InventoryOverviewCard(
                     title = "Low Stock",
                     value = lowStockCount.toString(),
                     subtitle = "Needs Attention",
-                    isAlert = true,
+                    iconRes = R.drawable.baseline_inventory_2_24,
+                    isAlert = lowStockCount > 0,
                     modifier = Modifier.weight(1f),
                 )
             }
         }
 
         item {
-            Spacer(modifier = Modifier.height(12.dp))
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (onNavigateAddNewItem != null) {
                     Button(
                         onClick = { onNavigateAddNewItem() },
-                        colors = ButtonDefaults
-                            .buttonColors(
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors =
+                            ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                             ),
                     ) {
-                        Text("Add New Product(s)", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.bodySmall)
+                        Icon(
+                            painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Add New Products",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        )
                     }
                 }
 
-                Button(
+                OutlinedButton(
                     onClick = { onNavigateBranches() },
-                    colors = ButtonDefaults
-                        .buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
                 ) {
-                    Text("Re-Stock Branch Products", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.bodySmall)
+                    Icon(
+                        painter = painterResource(id = R.drawable.baseline_warehouse_24),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Re-Stock Branch Products",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    )
                 }
             }
         }
 
         item {
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = "All Products",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "All Products",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "${products.size}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         items(products, key = { it.id }) { product ->
@@ -126,24 +157,18 @@ fun PopulatedInventory(
 
 @Composable
 private fun InventoryHeader() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column {
-            Text(
-                text = "Inventory",
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Manage your products, pricing, and stock levels.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    Column(modifier = Modifier.padding(bottom = 8.dp)) {
+        Text(
+            text = "Inventory",
+            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "Manage your products, pricing, and stock levels.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -152,43 +177,64 @@ private fun InventoryOverviewCard(
     title: String,
     value: String,
     subtitle: String,
+    iconRes: Int,
     modifier: Modifier = Modifier,
     isAlert: Boolean = false,
 ) {
-    val containerColor = if (isAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerLow
-    val textColor = if (isAlert) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface
-    val labelColor =
+    val colors = MaterialTheme.colorScheme
+    val containerColor =
         if (isAlert) {
-            MaterialTheme.colorScheme.onErrorContainer.copy(
-                alpha = 0.8f,
-            )
+            colors.errorContainer
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            colors.primaryContainer
         }
+    val contentColor = if (isAlert) colors.onErrorContainer else colors.onPrimaryContainer
 
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(contentColor.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
-                color = textColor,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = textColor,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = labelColor,
+                text = subtitle.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = contentColor.copy(alpha = 0.75f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -196,82 +242,104 @@ private fun InventoryOverviewCard(
 
 @Composable
 private fun ProductCard(product: InventoryProduct) {
+    val colors = MaterialTheme.colorScheme
+    val isLow = product.isLowStock
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
+                modifier =
+                    Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            if (isLow) {
+                                Brush.linearGradient(listOf(colors.errorContainer, lerp(colors.errorContainer, colors.error, 0.12f)))
+                            } else {
+                                Brush.linearGradient(listOf(colors.primaryContainer, lerp(colors.primaryContainer, colors.primary, 0.12f)))
+                            },
+                        ),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (product.isLowStock) {
-                                    MaterialTheme.colorScheme.errorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                },
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.baseline_inventory_2_24),
-                        contentDescription = null,
-                        tint = if (product.isLowStock) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(20.dp))
-                Column {
-                    Text(
-                        text = product.name,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text =
-                            listOfNotNull(
-                                product.categoryName.takeUnless { it.isBlank() },
-                                product.branchName.takeUnless { it.isBlank() },
-                            ).joinToString(" · ").ifBlank { "Uncategorized" },
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Icon(
+                    painter = painterResource(id = R.drawable.baseline_inventory_2_24),
+                    contentDescription = null,
+                    tint = if (isLow) colors.onErrorContainer else colors.onPrimaryContainer,
+                    modifier = Modifier.size(26.dp),
+                )
             }
 
-            Column(horizontalAlignment = Alignment.End) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = formatKes(product.priceCents),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = product.name,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = if (product.isLowStock) "${product.stock} Left - Low" else "${product.stock} in Stock",
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = if (product.isLowStock) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    text =
+                        listOfNotNull(
+                            product.categoryName.takeUnless { it.isBlank() },
+                            product.branchName.takeUnless { it.isBlank() },
+                        ).joinToString(" · ").ifBlank { "Uncategorized" },
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(modifier = Modifier.height(10.dp))
+                StockBadge(stock = product.stock, isLowStock = isLow)
             }
+
+            Text(
+                text = formatKes(product.priceCents),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                color = colors.onSurface,
+            )
         }
+    }
+}
+
+@Composable
+private fun StockBadge(
+    stock: Int,
+    isLowStock: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    val containerColor = if (isLowStock) colors.errorContainer else colors.secondaryContainer
+    val contentColor = if (isLowStock) colors.onErrorContainer else colors.onSecondaryContainer
+
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(containerColor)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(contentColor),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = if (isLowStock) "$stock left · Low" else "$stock in stock",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = contentColor,
+        )
     }
 }

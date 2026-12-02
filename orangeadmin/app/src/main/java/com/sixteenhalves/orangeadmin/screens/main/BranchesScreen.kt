@@ -18,19 +18,26 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +63,7 @@ fun BranchesScreen(
     canManage: Boolean = true,
 ) {
     val state by mainViewModel.branches.collectAsStateWithLifecycle()
+    var branchPendingDelete by remember { mutableStateOf<Branch?>(null) }
 
     LaunchedEffect(Unit) {
         mainViewModel.refreshBranches()
@@ -140,11 +148,28 @@ fun BranchesScreen(
                             branch = overview.branch,
                             stats = overview.stats,
                             onClick = { onBranchClick(overview.branch.id) },
+                            onDelete =
+                                if (canManage) {
+                                    { branchPendingDelete = overview.branch }
+                                } else {
+                                    null
+                                },
                         )
                     }
                 }
             }
         }
+    }
+
+    branchPendingDelete?.let { branch ->
+        DeleteBranchDialog(
+            branch = branch,
+            onConfirm = {
+                branchPendingDelete = null
+                mainViewModel.deleteBranch(branchId = branch.id, onDeleted = {})
+            },
+            onDismiss = { branchPendingDelete = null },
+        )
     }
 }
 
@@ -153,6 +178,7 @@ private fun BranchCard(
     branch: Branch,
     stats: BranchStats,
     onClick: () -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
     Card(
         modifier =
@@ -212,7 +238,19 @@ private fun BranchCard(
                     }
                 }
 
-                StatusBadge(isActive = branch.isActive)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusBadge(isActive = branch.isActive)
+                    if (onDelete != null) {
+                        IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.outline_delete_forever_24),
+                                contentDescription = "Delete ${branch.name}",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             HorizontalDivider(
@@ -282,6 +320,52 @@ private fun StatusBadge(isActive: Boolean) {
             color = contentColor,
         )
     }
+}
+
+@Composable
+private fun DeleteBranchDialog(
+    branch: Branch,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                painter = painterResource(id = R.drawable.outline_delete_forever_24),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(32.dp),
+            )
+        },
+        title = {
+            Text(
+                text = "Delete '${branch.name}'?",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            )
+        },
+        text = {
+            Text(
+                text = "This branch will be removed from your store list and its POS devices will stop syncing. Past sales history is kept.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text("Delete", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+            }
+        },
+    )
 }
 
 @Composable

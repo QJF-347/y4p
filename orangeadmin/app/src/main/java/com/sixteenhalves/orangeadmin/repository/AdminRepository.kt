@@ -75,6 +75,9 @@ interface AdminRepository {
         location: String,
     ): Result<Branch>
 
+    /** Deletes or deactivates a branch. Its past sales history is kept by the server. */
+    suspend fun deleteBranch(branchId: String): Result<Unit>
+
     suspend fun createProduct(
         branchId: String,
         name: String,
@@ -327,6 +330,19 @@ class AdminRepositoryImpl
             }
             return Result.failure(lastCollision ?: IllegalStateException("Couldn't create branch"))
         }
+
+        override suspend fun deleteBranch(branchId: String): Result<Unit> =
+            try {
+                val response = networkService.deleteBranch(branchId)
+                if (response.isSuccessful) {
+                    invalidateBranches()
+                    Result.success(Unit)
+                } else {
+                    Result.failure(parseError(response))
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
 
         override suspend fun createProduct(
             branchId: String,

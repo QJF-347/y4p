@@ -58,6 +58,10 @@ fun AppNav(
 
     LaunchedEffect(unifiedState is ApplicationState.Authenticated) {
         if (unifiedState is ApplicationState.Authenticated) {
+            // Reload the account here too: when the app reaches this state from a
+            // login, MainViewModel.init already ran without a session, leaving
+            // isOwner false until the process restarts.
+            mainViewModel.refreshUser()
             mainViewModel.refreshAll()
         }
     }
