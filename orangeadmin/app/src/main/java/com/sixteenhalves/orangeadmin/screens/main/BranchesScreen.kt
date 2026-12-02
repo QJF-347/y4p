@@ -81,7 +81,7 @@ fun BranchesScreen(
                     shape = RoundedCornerShape(16.dp),
                     icon = {
                         Icon(
-                            painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
+                            painter = painterResource(id = R.drawable.outline_add_24),
                             contentDescription = null,
                         )
                     },
@@ -212,7 +212,7 @@ private fun BranchCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(id = R.drawable.baseline_storefront_24),
+                            painter = painterResource(id = R.drawable.outline_store_24),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(28.dp),

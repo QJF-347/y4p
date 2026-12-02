@@ -1,6 +1,5 @@
 package com.sixteenhalves.orangeadmin.nav
 
-import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -16,7 +15,6 @@ import com.sixteenhalves.orangeadmin.screens.main.InventoryScreen
 import com.sixteenhalves.orangeadmin.screens.main.ReportsScreen
 import com.sixteenhalves.orangeadmin.screens.main.SettingsAccountScreen
 import com.sixteenhalves.orangeadmin.screens.main.SettingsAppDetailsScreen
-import com.sixteenhalves.orangeadmin.screens.main.SettingsBiometricsScreen
 import com.sixteenhalves.orangeadmin.screens.main.SettingsNotificationsScreen
 import com.sixteenhalves.orangeadmin.screens.main.SettingsPaymentScreen
 import com.sixteenhalves.orangeadmin.screens.main.SettingsScreen
@@ -72,8 +70,6 @@ sealed interface SettingsRoutes : AppRoute {
     @Serializable data object Home : SettingsRoutes
 
     @Serializable data object Theme : SettingsRoutes
-
-    @Serializable data object Biometrics : SettingsRoutes
 
     @Serializable data object Notifications : SettingsRoutes
 
@@ -214,7 +210,6 @@ fun EntryProviderScope<AppRoute>.mainGraph(
         MainAppShell(backStack = backStack, mainViewModel = mainViewModel) {
             SettingsScreen(
                 onNavigateTheme = { backStack.add(SettingsRoutes.Theme) },
-                onNavigateBiometrics = { backStack.add(SettingsRoutes.Biometrics) },
                 onNavigateNotifications = { backStack.add(SettingsRoutes.Notifications) },
                 onNavigatePaymentSettings = { backStack.add(SettingsRoutes.Payment) },
                 onNavigateAppDetails = { backStack.add(SettingsRoutes.AppDetails) },
@@ -225,15 +220,6 @@ fun EntryProviderScope<AppRoute>.mainGraph(
     }
     entry<SettingsRoutes.Theme> {
         MainAppShell(backStack = backStack, mainViewModel = mainViewModel) { SettingsThemeScreen(mainViewModel = mainViewModel) }
-    }
-    entry<SettingsRoutes.Biometrics> {
-        MainAppShell(backStack = backStack, mainViewModel = mainViewModel) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                SettingsBiometricsScreen(mainViewModel = mainViewModel)
-            } else {
-                androidx.compose.material3.Text("Biometrics requires Android 11+")
-            }
-        }
     }
     entry<SettingsRoutes.Notifications> {
         MainAppShell(backStack = backStack, mainViewModel = mainViewModel) { SettingsNotificationsScreen(mainViewModel = mainViewModel) }

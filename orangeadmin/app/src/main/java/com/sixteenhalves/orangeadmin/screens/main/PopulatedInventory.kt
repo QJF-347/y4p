@@ -75,7 +75,7 @@ fun PopulatedInventory(
                     title = "Low Stock",
                     value = lowStockCount.toString(),
                     subtitle = "Needs Attention",
-                    iconRes = R.drawable.baseline_inventory_2_24,
+                    iconRes = R.drawable.outline_store_24,
                     isAlert = lowStockCount > 0,
                     modifier = Modifier.weight(1f),
                 )
@@ -98,12 +98,6 @@ fun PopulatedInventory(
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                             ),
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Add New Products",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
@@ -116,12 +110,6 @@ fun PopulatedInventory(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.baseline_warehouse_24),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Re-Stock Branch Products",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
@@ -271,7 +259,7 @@ private fun ProductCard(product: InventoryProduct) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.baseline_inventory_2_24),
+                    painter = painterResource(id = R.drawable.outline_store_24),
                     contentDescription = null,
                     tint = if (isLow) colors.onErrorContainer else colors.onPrimaryContainer,
                     modifier = Modifier.size(26.dp),

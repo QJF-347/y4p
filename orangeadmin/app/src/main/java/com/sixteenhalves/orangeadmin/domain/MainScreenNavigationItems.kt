@@ -18,7 +18,7 @@ enum class MainScreenNavigationItems(
     ),
     Inventory(
         "Inventory",
-        R.drawable.baseline_inventory_2_24,
+        R.drawable.outline_store_24,
         com.sixteenhalves.orangeadmin.nav.InventoryRoutes.Home,
     ),
     Branches(
