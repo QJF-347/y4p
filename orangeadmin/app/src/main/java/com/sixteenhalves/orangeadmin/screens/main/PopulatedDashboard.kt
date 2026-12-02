@@ -1,11 +1,5 @@
 package com.sixteenhalves.orangeadmin.screens.main
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,11 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,8 +38,6 @@ import com.sixteenhalves.orangeadmin.domain.BranchOverview
 import com.sixteenhalves.orangeadmin.domain.DashboardSummary
 import com.sixteenhalves.orangeadmin.domain.TopSeller
 import com.sixteenhalves.orangeadmin.utils.formatKes
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
 
 private val CardShape = RoundedCornerShape(24.dp)
 
@@ -66,53 +53,45 @@ fun PopulatedDashboard(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            AnimatedDashboardItem(index = 0) {
-                DashboardHeader()
-            }
+            DashboardHeader()
         }
 
         item {
-            AnimatedDashboardItem(index = 1) {
-                MainSalesCard(summary = summary)
-            }
+            MainSalesCard(summary = summary)
         }
 
         item {
-            AnimatedDashboardItem(index = 2) {
-                MetricGrid(
-                    metrics =
-                        listOf(
-                            Metric(
-                                title = "Orders Today",
-                                value = summary.salesTodayCount.toString(),
-                                iconRes = R.drawable.baseline_point_of_sale_24,
-                            ),
-                            Metric(
-                                title = "Active Branches",
-                                value = summary.branchesCount.toString(),
-                                iconRes = R.drawable.outline_call_split_24,
-                            ),
-                            Metric(
-                                title = "POS Devices",
-                                value = summary.activeDevices.toString(),
-                                iconRes = R.drawable.baseline_point_of_sale_24,
-                            ),
-                            Metric(
-                                title = "Low Stock Items",
-                                value = summary.lowStockItems.toString(),
-                                iconRes = R.drawable.baseline_inventory_2_24,
-                                isAlert = summary.lowStockItems > 0,
-                            ),
+            MetricGrid(
+                metrics =
+                    listOf(
+                        Metric(
+                            title = "Orders Today",
+                            value = summary.salesTodayCount.toString(),
+                            iconRes = R.drawable.baseline_point_of_sale_24,
                         ),
-                )
-            }
+                        Metric(
+                            title = "Active Branches",
+                            value = summary.branchesCount.toString(),
+                            iconRes = R.drawable.outline_call_split_24,
+                        ),
+                        Metric(
+                            title = "POS Devices",
+                            value = summary.activeDevices.toString(),
+                            iconRes = R.drawable.baseline_point_of_sale_24,
+                        ),
+                        Metric(
+                            title = "Low Stock Items",
+                            value = summary.lowStockItems.toString(),
+                            iconRes = R.drawable.outline_store_24,
+                            isAlert = summary.lowStockItems > 0,
+                        ),
+                    ),
+            )
         }
 
         if (summary.pendingPayments > 0) {
             item {
-                AnimatedDashboardItem(index = 3) {
-                    PendingPaymentsCard(count = summary.pendingPayments)
-                }
+                PendingPaymentsCard(count = summary.pendingPayments)
             }
         }
 
@@ -123,42 +102,13 @@ fun PopulatedDashboard(
                 .take(7)
         if (chartBranches.isNotEmpty()) {
             item {
-                AnimatedDashboardItem(index = 4) {
-                    BranchSalesChart(branches = chartBranches)
-                }
+                BranchSalesChart(branches = chartBranches)
             }
         }
 
         item {
-            AnimatedDashboardItem(index = 5) {
-                TopProductsList(topSellers = summary.topSellers)
-            }
+            TopProductsList(topSellers = summary.topSellers)
         }
-    }
-}
-
-@Composable
-private fun AnimatedDashboardItem(
-    index: Int,
-    content: @Composable () -> Unit,
-) {
-    var visible by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        delay((index * 90L).milliseconds)
-        visible = true
-    }
-
-    AnimatedVisibility(
-        visible = visible,
-        enter =
-            fadeIn(animationSpec = tween(500, easing = FastOutSlowInEasing)) +
-                slideInVertically(
-                    initialOffsetY = { it / 5 },
-                    animationSpec = tween(500, easing = FastOutSlowInEasing),
-                ),
-    ) {
-        content()
     }
 }
 
@@ -198,16 +148,6 @@ private fun MainSalesCard(summary: DashboardSummary) {
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Box {
-            // Soft decorative highlight for depth.
-            Box(
-                modifier =
-                    Modifier
-                        .offset(x = 240.dp, y = (-60).dp)
-                        .size(180.dp)
-                        .clip(CircleShape)
-                        .background(colors.onPrimary.copy(alpha = 0.10f)),
-            )
-
             Column(modifier = Modifier.padding(28.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -257,7 +197,6 @@ private data class Metric(
 
 @Composable
 private fun MetricGrid(metrics: List<Metric>) {
-    // Two compact rows of two cards, so the blocks line up on any screen width.
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         metrics.chunked(2).forEach { row ->
             Row(
@@ -387,12 +326,6 @@ private fun PendingPaymentsCard(count: Int) {
 
 @Composable
 private fun BranchSalesChart(branches: List<BranchOverview>) {
-    var startAnimation by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(500.milliseconds)
-        startAnimation = true
-    }
-
     val colors = MaterialTheme.colorScheme
     val maxSale = branches.maxOfOrNull { it.stats.todaySalesCents.toFloat() } ?: 1f
     val maxIndex = branches.indexOfFirst { it.stats.todaySalesCents.toFloat() == maxSale }
@@ -431,11 +364,6 @@ private fun BranchSalesChart(branches: List<BranchOverview>) {
                 branches.forEachIndexed { index, overview ->
                     val sale = overview.stats.todaySalesCents.toFloat()
                     val targetHeight = if (maxSale > 0) sale / maxSale else 0f
-                    val animatedHeight by animateFloatAsState(
-                        targetValue = if (startAnimation) targetHeight else 0f,
-                        animationSpec = tween(durationMillis = 750, delayMillis = index * 45, easing = FastOutSlowInEasing),
-                        label = "bar_anim_$index",
-                    )
                     val isTop = index == maxIndex
 
                     Column(
@@ -450,7 +378,7 @@ private fun BranchSalesChart(branches: List<BranchOverview>) {
                                 modifier =
                                     Modifier
                                         .width(22.dp)
-                                        .fillMaxHeight(fraction = animatedHeight.coerceIn(0.02f, 1f))
+                                        .fillMaxHeight(fraction = targetHeight.coerceIn(0.02f, 1f))
                                         .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
                                         .background(
                                             if (isTop) colors.primary else colors.primary.copy(alpha = 0.45f),

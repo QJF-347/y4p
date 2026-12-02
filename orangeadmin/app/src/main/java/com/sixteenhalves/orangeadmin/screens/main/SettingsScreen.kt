@@ -47,7 +47,6 @@ private val IconBoxShape = RoundedCornerShape(14.dp)
 @Composable
 fun SettingsScreen(
     onNavigateTheme: () -> Unit,
-    onNavigateBiometrics: () -> Unit,
     onNavigateNotifications: () -> Unit,
     onNavigatePaymentSettings: () -> Unit,
     onNavigateAppDetails: () -> Unit,
@@ -115,7 +114,7 @@ fun SettingsScreen(
 
         SettingsSection(title = "Store") {
             SettingsListItem(
-                iconResId = R.drawable.baseline_storefront_24,
+                iconResId = R.drawable.outline_attach_money_24,
                 title = "Payment Settings",
                 subtitle = "M-Pesa / Daraja details (stored on this device)",
                 onClick = onNavigatePaymentSettings,

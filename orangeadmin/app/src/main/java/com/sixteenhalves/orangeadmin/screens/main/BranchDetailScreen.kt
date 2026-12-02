@@ -266,10 +266,6 @@ private fun InventoryInsightsSection(detail: BranchDetail) {
     }
 }
 
-// endregion
-
-// region ── Error state ──────────────────────────────────────────────────────────
-
 @Composable
 private fun BranchDetailError(
     message: String,
@@ -342,7 +338,7 @@ private fun InventorySection(
         title = "Inventory Management",
         subtitle = "Track stock levels across products",
         showAction = canManage,
-        iconRes = R.drawable.baseline_add_circle_outline_24,
+        iconRes = R.drawable.outline_add_24,
         contentDescription = "Add Item",
         onAction = onAddInventory,
     )
@@ -512,7 +508,7 @@ private fun DevicesSection(
         title = "POS Devices",
         subtitle = "Manage connected point-of-sale terminals",
         showAction = canManage,
-        iconRes = R.drawable.baseline_add_circle_outline_24,
+        iconRes = R.drawable.outline_add_24,
         contentDescription = "Add Device",
         onAction = onAddDevice,
     )
@@ -575,13 +571,6 @@ private fun EmptyDevicesCard(onAddDevice: () -> Unit) {
                     .padding(48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                painter = painterResource(id = R.drawable.baseline_storefront_24),
-                contentDescription = null,
-                modifier = Modifier.size(80.dp),
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-            )
-            Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = "No POS Devices",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
@@ -634,7 +623,6 @@ private fun DeviceCard(
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // ── Device icon ──
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -652,7 +640,6 @@ private fun DeviceCard(
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // ── Device info ──
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = device.name.ifBlank { "POS Device" },
@@ -677,7 +664,6 @@ private fun DeviceCard(
                 )
             }
 
-            // ── Status & actions ──
             Column(horizontalAlignment = Alignment.End) {
                 DeviceStatusChip(isRevoked = device.isRevoked)
                 if (canManage && !device.isRevoked) {
@@ -741,15 +727,6 @@ private fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(bottom = paddingBottom),
     ) {
-        // ── Colored accent bar ──
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .height(24.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.primary),
-        )
-        Spacer(modifier = Modifier.width(12.dp))
         Column {
             Text(
                 text = title,
