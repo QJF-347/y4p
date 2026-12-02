@@ -576,7 +576,6 @@ class MainViewModel
 
         fun logout() {
             sessionManager.clearSession()
-            // The flow collection in init will automatically handle updating the state to Unauthenticated
         }
 
         fun testNotification(context: Context) {

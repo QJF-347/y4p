@@ -67,22 +67,18 @@ fun PopulatedDashboard(
                         Metric(
                             title = "Orders Today",
                             value = summary.salesTodayCount.toString(),
-                            iconRes = R.drawable.baseline_point_of_sale_24,
                         ),
                         Metric(
                             title = "Active Branches",
                             value = summary.branchesCount.toString(),
-                            iconRes = R.drawable.outline_call_split_24,
                         ),
                         Metric(
                             title = "POS Devices",
                             value = summary.activeDevices.toString(),
-                            iconRes = R.drawable.baseline_point_of_sale_24,
                         ),
                         Metric(
                             title = "Low Stock Items",
                             value = summary.lowStockItems.toString(),
-                            iconRes = R.drawable.outline_store_24,
                             isAlert = summary.lowStockItems > 0,
                         ),
                     ),
@@ -191,7 +187,6 @@ private fun MainSalesCard(summary: DashboardSummary) {
 private data class Metric(
     val title: String,
     val value: String,
-    val iconRes: Int,
     val isAlert: Boolean = false,
 )
 
@@ -207,7 +202,6 @@ private fun MetricGrid(metrics: List<Metric>) {
                     SecondaryMetricCard(
                         title = metric.title,
                         value = metric.value,
-                        iconRes = metric.iconRes,
                         isAlert = metric.isAlert,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -222,14 +216,11 @@ private fun MetricGrid(metrics: List<Metric>) {
 private fun SecondaryMetricCard(
     title: String,
     value: String,
-    iconRes: Int,
     modifier: Modifier = Modifier,
     isAlert: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = if (isAlert) colors.error else colors.primary
-    val tintBackground = if (isAlert) colors.errorContainer else colors.primaryContainer
-    val tintContent = if (isAlert) colors.onErrorContainer else colors.onPrimaryContainer
 
     Card(
         modifier = modifier,
@@ -238,22 +229,6 @@ private fun SecondaryMetricCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(tintBackground),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(id = iconRes),
-                    contentDescription = null,
-                    tint = tintContent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
@@ -261,7 +236,7 @@ private fun SecondaryMetricCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
