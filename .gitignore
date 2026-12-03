@@ -7,4 +7,13 @@
 
 # Locally uploaded product images and payment payloads
 /backend/var/
-./backend/node_modules/
+
+# Backend dependencies and build artifacts
+node_modules/
+/backend/dist/
+*.tsbuildinfo
+
+# Root scratch XML exports and binary document exports
+/*.xml
+*.docx
+*.pdf
