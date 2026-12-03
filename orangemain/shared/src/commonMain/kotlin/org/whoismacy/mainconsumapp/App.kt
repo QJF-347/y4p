@@ -33,6 +33,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.network.ktor3.KtorNetworkFetcherFactory
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import orangemain.shared.generated.resources.Res
@@ -59,6 +63,15 @@ fun App() {
     val settingsRepository: SettingsRepository = koinInject()
     val themeMode by settingsRepository.observeThemeMode().collectAsState(initial = ThemeMode.LIGHT)
     val appScope = rememberCoroutineScope()
+
+    // Product images are fetched through the app's own Ktor client so every
+    // target (Android, desktop, web, iOS) shares one HTTP engine setup.
+    val imageHttpClient: HttpClient = koinInject()
+    setSingletonImageLoaderFactory { context ->
+        ImageLoader.Builder(context)
+            .components { add(KtorNetworkFetcherFactory(httpClient = { imageHttpClient })) }
+            .build()
+    }
 
     AppTheme(themeMode = themeMode) {
         Surface(modifier = Modifier.fillMaxSize()) {

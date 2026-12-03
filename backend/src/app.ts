@@ -1,3 +1,4 @@
+import multipart from "@fastify/multipart";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { ZodError, type ZodType } from "zod";
 import type { Config } from "./config.js";
@@ -10,6 +11,7 @@ import { sha256Hex } from "./lib/ids.js";
 import { DarajaClient } from "./payments/daraja.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerCatalogRoutes } from "./routes/catalog.js";
+import { MEDIA_MAX_BYTES, registerMediaRoutes } from "./routes/media.js";
 import { registerStatsRoutes } from "./routes/stats.js";
 import { registerSyncRoutes } from "./routes/sync.js";
 import { registerPaymentRoutes } from "./routes/payments.js";
@@ -151,10 +153,14 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
   const guards = createGuards(deps);
   registerIdempotency(app, deps);
 
+  // Multipart is used only by the product-image upload route (API_CONTRACT §4.5).
+  await app.register(multipart, { limits: { fileSize: MEDIA_MAX_BYTES, files: 1 } });
+
   await app.register(
     async (api) => {
       registerAuthRoutes(api, deps, guards);
       registerCatalogRoutes(api, deps, guards);
+      registerMediaRoutes(api, deps, guards);
       registerStatsRoutes(api, deps, guards);
       registerSyncRoutes(api, deps, guards);
       registerPaymentRoutes(api, deps, guards);

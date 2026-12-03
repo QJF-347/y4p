@@ -84,8 +84,24 @@ All admin endpoints require Bearer JWT. All mutations write an audit-log row.
 | `PATCH /products/{pid}` | Update non-stock fields. **Stock is not writable here** → 409 `USE_RESTOCK_ENDPOINT` (audit). |
 | `POST /products/{pid}/restock` | `{stock_quantity, reason}` — absolute set + audit row (v2 movement ledger). |
 | `DELETE /products/{pid}` | Soft delete. |
+| `POST /media` | (Admin) Product image upload — see §2.1. |
+| `GET /media/{file}` | Public product image bytes — see §2.1. |
 | `GET /branches/{id}/devices` | List devices with `{device_id, name, device_code, is_revoked, last_seen_at, app_version}`. `last_seen_at` is refreshed by `/devices/heartbeat` and every device request; orangeadmin flags >24h or missing as stale. |
 | `GET /branches/{id}/sales` | Read-only drill-down `?from=&to=&payment_status=&cursor=`. |
+
+### 2.1 Product images (`image_url`)
+
+One image per product. orangeadmin uploads a file **or** pastes an externally hosted URL when creating a product;
+orangemain only displays it, falling back to the placeholder icon when `image_url` is null, still loading, or failed to load.
+
+| Endpoint | Notes |
+|---|---|
+| `POST /media` | `multipart/form-data` with a single `file` field. Limits: 2 MB; `image/jpeg`, `image/png`, `image/webp`, `image/gif`. → `201 {id, url, content_type, size}`. Errors: `MEDIA_MISSING_FILE`, `MEDIA_UNSUPPORTED_TYPE`, `MEDIA_TOO_LARGE` (413). |
+| `GET /media/{file}` | **Public** (no bearer, no device token) so `<img>`/Coil views can load it. Sends the stored bytes with `cache-control: public, max-age=31536000, immutable`; unknown names → 404 `MEDIA_NOT_FOUND`. |
+
+`url` is returned as a path relative to the server root (`/api/v1/media/<file>`); clients join it with the backend
+URL they are configured with. `image_url` also accepts any absolute `http(s)` URL, which is stored and served as-is.
+Files live under `MEDIA_DIR` (default `./var/media`); the field itself syncs with the product like any other field.
 
 ### Stats / dashboard (read-only aggregates — never mutate entity tables)
 

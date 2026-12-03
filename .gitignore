@@ -4,3 +4,6 @@
 
 # IDE project metadata
 .idea/
+
+# Locally uploaded product images and payment payloads
+/backend/var/
