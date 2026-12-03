@@ -11,7 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import orangemain.shared.generated.resources.Res
@@ -27,10 +29,12 @@ fun ProductImage(
     imageUrl: String?,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    shape: Shape = RoundedCornerShape(14.dp),
+    placeholderIconSize: Dp = 22.dp,
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
             .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
@@ -38,7 +42,7 @@ fun ProductImage(
             painter = painterResource(Res.drawable.shopping_bag),
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(placeholderIconSize),
         )
         if (!imageUrl.isNullOrBlank()) {
             AsyncImage(

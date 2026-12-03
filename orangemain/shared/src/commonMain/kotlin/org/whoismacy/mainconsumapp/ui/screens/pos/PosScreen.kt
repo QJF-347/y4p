@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import orangemain.shared.generated.resources.Res
 import orangemain.shared.generated.resources.shopping_cart
@@ -61,15 +62,89 @@ import org.whoismacy.mainconsumapp.ui.components.SearchBar
 import org.whoismacy.mainconsumapp.util.CurrencyFormatter
 import kotlin.math.roundToInt
 
+private val CompactBreakpoint = 600.dp
+private val ProductGridMinCardWidth = 176.dp
+
+private data class PosCatalogData(
+    val products: List<Product>,
+    val categories: List<String>,
+    val selectedCategory: String?,
+    val quantitiesByProduct: Map<String, Int>,
+)
+
+private data class PosCatalogActions(
+    val onCategorySelected: (String?) -> Unit,
+    val onSearchQueryChanged: (String) -> Unit,
+    val onAddToCart: (Product) -> Unit,
+)
+
+private data class PosCartActions(
+    val onIncreaseQuantity: (CartItem) -> Unit,
+    val onDecreaseQuantity: (CartItem) -> Unit,
+    val onSetQuantity: (CartItem, Int) -> Unit,
+    val onRemoveItem: (CartItem) -> Unit,
+    val onClearCart: () -> Unit,
+    val onNavigateToCheckout: (Double) -> Unit,
+)
+
 @Composable
 fun PosScreen(
     onNavigateToCheckout: (Double) -> Unit,
     viewModel: PosViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-
     var selectedCategory by remember { mutableStateOf<String?>(null) }
 
+    val catalogData = rememberCatalogData(state, selectedCategory)
+    val catalogActions =
+        remember(viewModel) {
+            PosCatalogActions(
+                onCategorySelected = { selectedCategory = it },
+                onSearchQueryChanged = viewModel::onSearchQueryChanged,
+                onAddToCart = viewModel::addToCart,
+            )
+        }
+    val cartActions =
+        remember(viewModel, onNavigateToCheckout) {
+            PosCartActions(
+                onIncreaseQuantity = viewModel::increaseQuantity,
+                onDecreaseQuantity = viewModel::decreaseQuantity,
+                onSetQuantity = viewModel::setQuantity,
+                onRemoveItem = viewModel::removeFromCart,
+                onClearCart = viewModel::clearCart,
+                onNavigateToCheckout = onNavigateToCheckout,
+            )
+        }
+
+    BoxWithConstraints(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
+    ) {
+        if (maxWidth < CompactBreakpoint) {
+            CompactPosLayout(
+                state = state,
+                catalog = catalogData,
+                catalogActions = catalogActions,
+                cartActions = cartActions,
+            )
+        } else {
+            ExpandedPosLayout(
+                state = state,
+                catalog = catalogData,
+                catalogActions = catalogActions,
+                cartActions = cartActions,
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberCatalogData(
+    state: PosState,
+    selectedCategory: String?,
+): PosCatalogData {
     val categories =
         remember(state.products) {
             state.products
@@ -79,81 +154,31 @@ fun PosScreen(
         }
     val visibleProducts =
         remember(state.products, selectedCategory) {
-            val category = selectedCategory
-            if (category == null) state.products else state.products.filter { it.category == category }
+            selectedCategory?.let { category ->
+                state.products.filter { it.category == category }
+            } ?: state.products
         }
     val quantitiesByProduct =
         remember(state.cartItems) {
             state.cartItems.associate { it.product.id to it.quantity }
         }
-    val itemCount = state.cartItems.sumOf { it.quantity }
-
-    BoxWithConstraints(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-    ) {
-        val isCompact = maxWidth < 600.dp
-
-        if (isCompact) {
-            CompactPosLayout(
-                state = state,
-                products = visibleProducts,
-                categories = categories,
-                selectedCategory = selectedCategory,
-                quantitiesByProduct = quantitiesByProduct,
-                itemCount = itemCount,
-                onCategorySelected = { selectedCategory = it },
-                onSearchQueryChanged = viewModel::onSearchQueryChanged,
-                onAddToCart = viewModel::addToCart,
-                onIncreaseQuantity = viewModel::increaseQuantity,
-                onDecreaseQuantity = viewModel::decreaseQuantity,
-                onSetQuantity = viewModel::setQuantity,
-                onRemoveItem = viewModel::removeFromCart,
-                onClearCart = viewModel::clearCart,
-                onNavigateToCheckout = onNavigateToCheckout,
-            )
-        } else {
-            ExpandedPosLayout(
-                state = state,
-                products = visibleProducts,
-                categories = categories,
-                selectedCategory = selectedCategory,
-                quantitiesByProduct = quantitiesByProduct,
-                onCategorySelected = { selectedCategory = it },
-                onSearchQueryChanged = viewModel::onSearchQueryChanged,
-                onAddToCart = viewModel::addToCart,
-                onIncreaseQuantity = viewModel::increaseQuantity,
-                onDecreaseQuantity = viewModel::decreaseQuantity,
-                onSetQuantity = viewModel::setQuantity,
-                onRemoveItem = viewModel::removeFromCart,
-                onClearCart = viewModel::clearCart,
-                onNavigateToCheckout = onNavigateToCheckout,
-            )
-        }
-    }
+    return PosCatalogData(
+        products = visibleProducts,
+        categories = categories,
+        selectedCategory = selectedCategory,
+        quantitiesByProduct = quantitiesByProduct,
+    )
 }
 
 @Composable
 private fun CompactPosLayout(
     state: PosState,
-    products: List<Product>,
-    categories: List<String>,
-    selectedCategory: String?,
-    quantitiesByProduct: Map<String, Int>,
-    itemCount: Int,
-    onCategorySelected: (String?) -> Unit,
-    onSearchQueryChanged: (String) -> Unit,
-    onAddToCart: (Product) -> Unit,
-    onIncreaseQuantity: (CartItem) -> Unit,
-    onDecreaseQuantity: (CartItem) -> Unit,
-    onSetQuantity: (CartItem, Int) -> Unit,
-    onRemoveItem: (CartItem) -> Unit,
-    onClearCart: () -> Unit,
-    onNavigateToCheckout: (Double) -> Unit,
+    catalog: PosCatalogData,
+    catalogActions: PosCatalogActions,
+    cartActions: PosCartActions,
 ) {
     var selectedTab by remember { mutableStateOf(0) }
+    val itemCount = state.cartItems.sumOf { it.quantity }
 
     Column(modifier = Modifier.fillMaxSize()) {
         PosTabSelector(
@@ -164,42 +189,17 @@ private fun CompactPosLayout(
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (selectedTab == 0) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    ProductCatalogContent(
-                        state = state,
-                        products = products,
-                        categories = categories,
-                        selectedCategory = selectedCategory,
-                        quantitiesByProduct = quantitiesByProduct,
-                        onCategorySelected = onCategorySelected,
-                        onSearchQueryChanged = onSearchQueryChanged,
-                        onAddToCart = onAddToCart,
-                        bottomContentPadding = 104.dp,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-
-                    if (state.cartItems.isNotEmpty()) {
-                        FloatingCartBar(
-                            itemCount = itemCount,
-                            totalAmount = state.totalAmount,
-                            onReview = { selectedTab = 1 },
-                            modifier =
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                        )
-                    }
-                }
+                CompactCatalogTab(
+                    state = state,
+                    catalog = catalog,
+                    catalogActions = catalogActions,
+                    itemCount = itemCount,
+                    onReviewCart = { selectedTab = 1 },
+                )
             } else {
                 CartContent(
                     state = state,
-                    onIncreaseQuantity = onIncreaseQuantity,
-                    onDecreaseQuantity = onDecreaseQuantity,
-                    onSetQuantity = onSetQuantity,
-                    onRemoveItem = onRemoveItem,
-                    onClearCart = onClearCart,
-                    onNavigateToCheckout = onNavigateToCheckout,
+                    cartActions = cartActions,
                     modifier =
                         Modifier
                             .fillMaxSize()
@@ -211,21 +211,43 @@ private fun CompactPosLayout(
 }
 
 @Composable
+private fun CompactCatalogTab(
+    state: PosState,
+    catalog: PosCatalogData,
+    catalogActions: PosCatalogActions,
+    itemCount: Int,
+    onReviewCart: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        ProductCatalogContent(
+            state = state,
+            catalog = catalog,
+            actions = catalogActions,
+            bottomContentPadding = 104.dp,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        if (itemCount > 0) {
+            FloatingCartBar(
+                itemCount = itemCount,
+                totalAmount = state.totalAmount,
+                onReview = onReviewCart,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun ExpandedPosLayout(
     state: PosState,
-    products: List<Product>,
-    categories: List<String>,
-    selectedCategory: String?,
-    quantitiesByProduct: Map<String, Int>,
-    onCategorySelected: (String?) -> Unit,
-    onSearchQueryChanged: (String) -> Unit,
-    onAddToCart: (Product) -> Unit,
-    onIncreaseQuantity: (CartItem) -> Unit,
-    onDecreaseQuantity: (CartItem) -> Unit,
-    onSetQuantity: (CartItem, Int) -> Unit,
-    onRemoveItem: (CartItem) -> Unit,
-    onClearCart: () -> Unit,
-    onNavigateToCheckout: (Double) -> Unit,
+    catalog: PosCatalogData,
+    catalogActions: PosCatalogActions,
+    cartActions: PosCartActions,
 ) {
     Row(
         modifier =
@@ -236,13 +258,8 @@ private fun ExpandedPosLayout(
     ) {
         ProductCatalogContent(
             state = state,
-            products = products,
-            categories = categories,
-            selectedCategory = selectedCategory,
-            quantitiesByProduct = quantitiesByProduct,
-            onCategorySelected = onCategorySelected,
-            onSearchQueryChanged = onSearchQueryChanged,
-            onAddToCart = onAddToCart,
+            catalog = catalog,
+            actions = catalogActions,
             showHeader = true,
             bottomContentPadding = 8.dp,
             modifier = Modifier.weight(1.6f).fillMaxHeight(),
@@ -250,12 +267,7 @@ private fun ExpandedPosLayout(
 
         CartContent(
             state = state,
-            onIncreaseQuantity = onIncreaseQuantity,
-            onDecreaseQuantity = onDecreaseQuantity,
-            onSetQuantity = onSetQuantity,
-            onRemoveItem = onRemoveItem,
-            onClearCart = onClearCart,
-            onNavigateToCheckout = onNavigateToCheckout,
+            cartActions = cartActions,
             elevated = true,
             modifier = Modifier.weight(1f).fillMaxHeight(),
         )
@@ -323,7 +335,7 @@ private fun FloatingCartBar(
         ) {
             Column {
                 Text(
-                    text = "$itemCount item${if (itemCount > 1) "s" else ""} in cart",
+                    text = "${pluralizeCount(itemCount, "item")} in cart",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -348,194 +360,214 @@ private fun FloatingCartBar(
 @Composable
 private fun ProductCatalogContent(
     state: PosState,
-    products: List<Product>,
-    categories: List<String>,
-    selectedCategory: String?,
-    quantitiesByProduct: Map<String, Int>,
-    onCategorySelected: (String?) -> Unit,
-    onSearchQueryChanged: (String) -> Unit,
-    onAddToCart: (Product) -> Unit,
+    catalog: PosCatalogData,
+    actions: PosCatalogActions,
     modifier: Modifier = Modifier,
     showHeader: Boolean = false,
-    bottomContentPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    bottomContentPadding: Dp = 16.dp,
 ) {
     Column(modifier = modifier) {
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             if (showHeader) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Column {
-                        Text(
-                            text = "Catalog",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text =
-                                if (state.isLoading) {
-                                    "Loading products…"
-                                } else {
-                                    "${products.size} product${if (products.size == 1) "" else "s"} available"
-                                },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                CatalogHeader(
+                    productCount = catalog.products.size,
+                    isLoading = state.isLoading,
+                )
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
             SearchBar(
                 query = state.searchQuery,
-                onQueryChange = onSearchQueryChanged,
+                onQueryChange = actions.onSearchQueryChanged,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
 
-        if (categories.size > 1) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                item {
-                    FilterChip(
-                        selected = selectedCategory == null,
-                        onClick = { onCategorySelected(null) },
-                        label = { Text("All") },
-                    )
-                }
-                items(categories, key = { it }) { category ->
-                    FilterChip(
-                        selected = selectedCategory == category,
-                        onClick = { onCategorySelected(category) },
-                        label = { Text(category) },
-                    )
-                }
-            }
+        if (catalog.categories.size > 1) {
+            CategoryFilterRow(
+                categories = catalog.categories,
+                selectedCategory = catalog.selectedCategory,
+                onCategorySelected = actions.onCategorySelected,
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        when {
-            state.isLoading -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
+        CatalogProductBody(
+            products = catalog.products,
+            hasAnyProducts = state.products.isNotEmpty(),
+            isLoading = state.isLoading,
+            quantitiesByProduct = catalog.quantitiesByProduct,
+            bottomContentPadding = bottomContentPadding,
+            onAddToCart = actions.onAddToCart,
+        )
+    }
+}
 
-            products.isEmpty() -> {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text =
-                            if (state.products.isEmpty()) {
-                                "No products available"
-                            } else {
-                                "No products match this search"
-                            },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+@Composable
+private fun CatalogHeader(
+    productCount: Int,
+    isLoading: Boolean,
+) {
+    val subtitle =
+        if (isLoading) {
+            "Loading products…"
+        } else {
+            "${pluralizeCount(productCount, "product")} available"
+        }
 
-            else -> {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 148.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding =
-                        PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 4.dp,
-                            bottom = bottomContentPadding,
-                        ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(products, key = { it.id }) { product ->
-                        ProductCard(
-                            product = product,
-                            onClick = { onAddToCart(it) },
-                            quantityInCart = quantitiesByProduct[product.id] ?: 0,
-                        )
-                    }
-                }
-            }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = "Catalog",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun CategoryFilterRow(
+    categories: List<String>,
+    selectedCategory: String?,
+    onCategorySelected: (String?) -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            FilterChip(
+                selected = selectedCategory == null,
+                onClick = { onCategorySelected(null) },
+                label = { Text("All") },
+            )
+        }
+        items(categories, key = { it }) { category ->
+            FilterChip(
+                selected = selectedCategory == category,
+                onClick = { onCategorySelected(category) },
+                label = { Text(category) },
+            )
         }
     }
 }
 
-// ------------------------------------------------------------------
-// Cart
-// ------------------------------------------------------------------
+@Composable
+private fun CatalogProductBody(
+    products: List<Product>,
+    hasAnyProducts: Boolean,
+    isLoading: Boolean,
+    quantitiesByProduct: Map<String, Int>,
+    bottomContentPadding: Dp,
+    onAddToCart: (Product) -> Unit,
+) {
+    when {
+        isLoading -> {
+            CatalogLoadingState()
+        }
+
+        products.isEmpty() -> {
+            EmptyCatalogState(hasAnyProducts = hasAnyProducts)
+        }
+
+        else -> {
+            ProductGrid(
+                products = products,
+                quantitiesByProduct = quantitiesByProduct,
+                bottomContentPadding = bottomContentPadding,
+                onAddToCart = onAddToCart,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CatalogLoadingState() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        CircularProgressIndicator()
+    }
+}
+
+@Composable
+private fun EmptyCatalogState(hasAnyProducts: Boolean) {
+    val message = if (hasAnyProducts) "No products match this search" else "No products available"
+
+    Box(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ProductGrid(
+    products: List<Product>,
+    quantitiesByProduct: Map<String, Int>,
+    bottomContentPadding: Dp,
+    onAddToCart: (Product) -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = ProductGridMinCardWidth),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding =
+            PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 4.dp,
+                bottom = bottomContentPadding,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(products, key = { it.id }) { product ->
+            ProductCard(
+                product = product,
+                onClick = onAddToCart,
+                quantityInCart = quantitiesByProduct[product.id] ?: 0,
+            )
+        }
+    }
+}
 
 @Composable
 private fun CartContent(
     state: PosState,
-    onIncreaseQuantity: (CartItem) -> Unit,
-    onDecreaseQuantity: (CartItem) -> Unit,
-    onSetQuantity: (CartItem, Int) -> Unit,
-    onRemoveItem: (CartItem) -> Unit,
-    onClearCart: () -> Unit,
-    onNavigateToCheckout: (Double) -> Unit,
+    cartActions: PosCartActions,
     modifier: Modifier = Modifier,
     elevated: Boolean = false,
 ) {
     var showClearConfirm by remember { mutableStateOf(false) }
     val itemCount = state.cartItems.sumOf { it.quantity }
+    val contentPadding = if (elevated) 16.dp else 0.dp
 
-    val content: @Composable () -> Unit = {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(if (elevated) 16.dp else 0.dp),
-        ) {
+    CartContainer(elevated = elevated, modifier = modifier) {
+        Column(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
             CartHeader(
                 itemCount = itemCount,
-                onClearClick =
-                    if (itemCount > 0) {
-                        { showClearConfirm = true }
-                    } else {
-                        null
-                    },
+                onClearClick = { showClearConfirm = true }.takeIf { itemCount > 0 },
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (state.cartItems.isEmpty()) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EmptyCart()
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(state.cartItems, key = { it.product.id }) { item ->
-                        CartItemRow(
-                            item = item,
-                            onIncreaseQuantity = { onIncreaseQuantity(it) },
-                            onDecreaseQuantity = { onDecreaseQuantity(it) },
-                            onSetQuantity = { cartItem, quantity -> onSetQuantity(cartItem, quantity) },
-                            onRemoveItem = { onRemoveItem(it) },
-                        )
-                    }
-                }
-            }
+            CartItemsSection(
+                cartItems = state.cartItems,
+                cartActions = cartActions,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -546,11 +578,29 @@ private fun CartContent(
             ChargeButton(
                 totalAmount = state.totalAmount,
                 enabled = state.cartItems.isNotEmpty(),
-                onClick = { onNavigateToCheckout(state.totalAmount) },
+                onClick = { cartActions.onNavigateToCheckout(state.totalAmount) },
             )
         }
     }
 
+    if (showClearConfirm) {
+        ClearCartDialog(
+            itemCount = itemCount,
+            onConfirm = {
+                showClearConfirm = false
+                cartActions.onClearCart()
+            },
+            onDismiss = { showClearConfirm = false },
+        )
+    }
+}
+
+@Composable
+private fun CartContainer(
+    elevated: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     if (elevated) {
         Card(
             modifier = modifier,
@@ -564,38 +614,66 @@ private fun CartContent(
     } else {
         Box(modifier = modifier) { content() }
     }
+}
 
-    if (showClearConfirm) {
-        AlertDialog(
-            onDismissRequest = { showClearConfirm = false },
-            title = { Text("Clear cart?") },
-            text = {
-                Text(
-                    "This removes all $itemCount item${if (itemCount > 1) "s" else ""} " +
-                        "from the current order. This can't be undone.",
+@Composable
+private fun CartItemsSection(
+    cartItems: List<CartItem>,
+    cartActions: PosCartActions,
+    modifier: Modifier = Modifier,
+) {
+    if (cartItems.isEmpty()) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            EmptyCart()
+        }
+    } else {
+        LazyColumn(
+            modifier = modifier,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(cartItems, key = { it.product.id }) { item ->
+                CartItemRow(
+                    item = item,
+                    onIncreaseQuantity = cartActions.onIncreaseQuantity,
+                    onDecreaseQuantity = cartActions.onDecreaseQuantity,
+                    onSetQuantity = cartActions.onSetQuantity,
+                    onRemoveItem = cartActions.onRemoveItem,
                 )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showClearConfirm = false
-                        onClearCart()
-                    },
-                ) {
-                    Text(
-                        text = "Clear cart",
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) {
-                    Text("Cancel")
-                }
-            },
-        )
+            }
+        }
     }
+}
+
+@Composable
+private fun ClearCartDialog(
+    itemCount: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Clear cart?") },
+        text = {
+            Text(
+                "This removes all ${pluralizeCount(itemCount, "item")} " +
+                    "from the current order. This can't be undone.",
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = "Clear cart",
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+    )
 }
 
 @Composable
@@ -603,6 +681,13 @@ private fun CartHeader(
     itemCount: Int,
     onClearClick: (() -> Unit)?,
 ) {
+    val subtitle =
+        if (itemCount == 0) {
+            "No items yet"
+        } else {
+            "${pluralizeCount(itemCount, "item")} · tax included at checkout"
+        }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -631,12 +716,7 @@ private fun CartHeader(
         }
     }
     Text(
-        text =
-            if (itemCount == 0) {
-                "No items yet"
-            } else {
-                "$itemCount item${if (itemCount > 1) "s" else ""} · tax included at checkout"
-            },
+        text = subtitle,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -763,3 +843,9 @@ private fun ChargeButton(
         )
     }
 }
+
+private fun pluralizeCount(
+    count: Int,
+    singular: String,
+    plural: String = "${singular}s",
+): String = "$count ${if (count == 1) singular else plural}"
