@@ -7,3 +7,4 @@
 
 # Locally uploaded product images and payment payloads
 /backend/var/
+./backend/node_modules/
