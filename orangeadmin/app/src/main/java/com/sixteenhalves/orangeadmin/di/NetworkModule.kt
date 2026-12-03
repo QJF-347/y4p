@@ -1,5 +1,6 @@
 package com.sixteenhalves.orangeadmin.di
 
+import com.sixteenhalves.orangeadmin.ntwk.ApiConfig
 import com.sixteenhalves.orangeadmin.ntwk.AuthAuthenticator
 import com.sixteenhalves.orangeadmin.ntwk.AuthInterceptor
 import com.sixteenhalves.orangeadmin.ntwk.NetworkService
@@ -43,7 +44,7 @@ class NetworkModule {
     fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit =
         Retrofit
             .Builder()
-            .baseUrl("https://y4p.onrender.com/")
+            .baseUrl(ApiConfig.BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()

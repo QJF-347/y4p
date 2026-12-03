@@ -3,11 +3,14 @@ package com.sixteenhalves.orangeadmin.ntwk
 import com.google.gson.annotations.SerializedName
 import com.sixteenhalves.orangeadmin.domain.User
 import com.sixteenhalves.orangeadmin.viewmodels.AuthLoginFlowData
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -111,6 +114,13 @@ interface NetworkService {
         @Body request: CreateProductRequest,
     ): Response<ProductDto>
 
+    /** Uploads one product image; the returned url goes into `image_url`. */
+    @Multipart
+    @POST("/api/v1/media")
+    suspend fun uploadMedia(
+        @Part file: MultipartBody.Part,
+    ): Response<MediaUploadDto>
+
     @POST("/api/v1/products/{id}/restock")
     suspend fun restockProduct(
         @Path("id") id: String,
@@ -184,6 +194,7 @@ data class ProductDto(
     val name: String? = null,
     @SerializedName("price_cents") val priceCents: Long? = null,
     @SerializedName("stock_quantity") val stockQuantity: Int? = null,
+    @SerializedName("image_url") val imageUrl: String? = null,
 )
 
 data class DeviceDto(
@@ -261,6 +272,14 @@ data class CreateProductRequest(
     @SerializedName("category_id") val categoryId: String? = null,
     @SerializedName("price_cents") val priceCents: Long,
     @SerializedName("stock_quantity") val stockQuantity: Int,
+    @SerializedName("image_url") val imageUrl: String? = null,
+)
+
+data class MediaUploadDto(
+    val id: String? = null,
+    val url: String? = null,
+    @SerializedName("content_type") val contentType: String? = null,
+    val size: Long? = null,
 )
 
 data class RestockRequest(
