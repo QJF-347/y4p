@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.sixteenhalves.orangeadmin.domain.BiometricPreference
+import com.sixteenhalves.orangeadmin.domain.ColorSchemePreference
 import com.sixteenhalves.orangeadmin.domain.NotificationPreferences
 import com.sixteenhalves.orangeadmin.domain.PaymentSettings
 import com.sixteenhalves.orangeadmin.domain.ThemePreference
@@ -24,6 +25,7 @@ class SettingsPreferencesRepository
         @ApplicationContext private val context: Context,
     ) {
         private val THEME_KEY = stringPreferencesKey("theme_preference")
+        private val COLOR_SCHEME_KEY = stringPreferencesKey("color_scheme_preference")
         private val LOW_STOCK_ALERTS_KEY = booleanPreferencesKey("low_stock_alerts")
         private val ENABLE_BIOMETRICS = booleanPreferencesKey("enable_biometrics")
 
@@ -39,6 +41,12 @@ class SettingsPreferencesRepository
             context.dataStore.data.map { preferences ->
                 val themeString = preferences[THEME_KEY] ?: ThemePreference.SYSTEM_DEFAULT.name
                 ThemePreference.fromString(themeString)
+            }
+
+        val colorSchemePreference: Flow<ColorSchemePreference> =
+            context.dataStore.data.map { preferences ->
+                val schemeString = preferences[COLOR_SCHEME_KEY] ?: ColorSchemePreference.DEFAULT.name
+                ColorSchemePreference.fromString(schemeString)
             }
 
         val notificationPreferences: Flow<NotificationPreferences> =
@@ -79,6 +87,12 @@ class SettingsPreferencesRepository
         suspend fun updateThemePreference(themePreference: ThemePreference) {
             context.dataStore.edit { preferences ->
                 preferences[THEME_KEY] = themePreference.name
+            }
+        }
+
+        suspend fun updateColorSchemePreference(colorSchemePreference: ColorSchemePreference) {
+            context.dataStore.edit { preferences ->
+                preferences[COLOR_SCHEME_KEY] = colorSchemePreference.name
             }
         }
 

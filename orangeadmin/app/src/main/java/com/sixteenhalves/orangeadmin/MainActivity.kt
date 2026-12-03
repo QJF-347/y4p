@@ -21,8 +21,12 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         setContent {
             val themePreference by mainViewModel.themePreference.collectAsStateWithLifecycle()
+            val colorSchemePreference by mainViewModel.colorSchemePreference.collectAsStateWithLifecycle()
 
-            OrangeAdminTheme(themePreference = themePreference) {
+            OrangeAdminTheme(
+                themePreference = themePreference,
+                colorSchemePreference = colorSchemePreference,
+            ) {
                 AppNav(mainViewModel = mainViewModel)
             }
         }

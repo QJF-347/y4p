@@ -13,6 +13,7 @@ import com.sixteenhalves.orangeadmin.domain.BiometricPreference
 import com.sixteenhalves.orangeadmin.domain.BranchComparisonRow
 import com.sixteenhalves.orangeadmin.domain.BranchDetail
 import com.sixteenhalves.orangeadmin.domain.BranchOverview
+import com.sixteenhalves.orangeadmin.domain.ColorSchemePreference
 import com.sixteenhalves.orangeadmin.domain.DashboardSummary
 import com.sixteenhalves.orangeadmin.domain.EventManager
 import com.sixteenhalves.orangeadmin.domain.InventoryProduct
@@ -104,6 +105,13 @@ class MainViewModel
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = ThemePreference.SYSTEM_DEFAULT,
+            )
+
+        val colorSchemePreference: StateFlow<ColorSchemePreference> =
+            settingsPreferencesRepository.colorSchemePreference.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = ColorSchemePreference.DEFAULT,
             )
 
         val notificationPreferences: StateFlow<NotificationPreferences> =
@@ -567,6 +575,12 @@ class MainViewModel
         fun updateTheme(themePreference: ThemePreference) {
             viewModelScope.launch {
                 settingsPreferencesRepository.updateThemePreference(themePreference)
+            }
+        }
+
+        fun updateColorScheme(colorSchemePreference: ColorSchemePreference) {
+            viewModelScope.launch {
+                settingsPreferencesRepository.updateColorSchemePreference(colorSchemePreference)
             }
         }
 
