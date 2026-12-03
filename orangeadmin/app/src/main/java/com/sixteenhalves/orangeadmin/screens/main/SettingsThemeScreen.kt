@@ -1,5 +1,6 @@
 package com.sixteenhalves.orangeadmin.screens.main
 
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,9 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,8 +31,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sixteenhalves.orangeadmin.R
+import com.sixteenhalves.orangeadmin.domain.ColorSchemePreference
 import com.sixteenhalves.orangeadmin.domain.ThemePreference
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
+
+private data class ThemeOption(
+    val value: ThemePreference,
+    val subtitle: String? = null,
+)
+
+private data class ColorSchemeOption(
+    val value: ColorSchemePreference,
+    val title: String,
+    val subtitle: String,
+    val enabled: Boolean = true,
+)
 
 @Composable
 fun SettingsThemeScreen(
@@ -42,12 +53,34 @@ fun SettingsThemeScreen(
     modifier: Modifier = Modifier,
 ) {
     val themePreference by mainViewModel.themePreference.collectAsStateWithLifecycle()
+    val colorSchemePreference by mainViewModel.colorSchemePreference.collectAsStateWithLifecycle()
 
     val themes =
         listOf(
-            ThemePreference.SYSTEM_DEFAULT,
-            ThemePreference.LIGHT,
-            ThemePreference.DARK,
+            ThemeOption(ThemePreference.SYSTEM_DEFAULT, "Follow your device setting"),
+            ThemeOption(ThemePreference.LIGHT),
+            ThemeOption(ThemePreference.DARK),
+        )
+
+    val dynamicColorsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colorSchemes =
+        listOf(
+            ColorSchemeOption(
+                value = ColorSchemePreference.DYNAMIC,
+                title = "Dynamic",
+                subtitle =
+                    if (dynamicColorsSupported) {
+                        "Match your wallpaper"
+                    } else {
+                        "Requires Android 12 or newer"
+                    },
+                enabled = dynamicColorsSupported,
+            ),
+            ColorSchemeOption(
+                value = ColorSchemePreference.DEFAULT,
+                title = "Orange default",
+                subtitle = "The app's own palette",
+            ),
         )
 
     Column(
@@ -79,15 +112,49 @@ fun SettingsThemeScreen(
             Column {
                 themes.forEachIndexed { index, theme ->
                     ThemeOptionItem(
-                        title =
-                            theme.name
-                                .replace("_", " ")
-                                .lowercase()
-                                .replaceFirstChar { it.uppercase() },
-                        isSelected = themePreference == theme,
-                        onClick = { mainViewModel.updateTheme(theme) },
+                        title = theme.value.readableName(),
+                        subtitle = theme.subtitle,
+                        isSelected = themePreference == theme.value,
+                        onClick = { mainViewModel.updateTheme(theme.value) },
                     )
                     if (index < themes.size - 1) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Text(
+            text = "Color scheme",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Dynamic colors follow your wallpaper and system accent.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        ) {
+            Column {
+                colorSchemes.forEachIndexed { index, scheme ->
+                    ThemeOptionItem(
+                        title = scheme.title,
+                        subtitle = scheme.subtitle,
+                        isSelected = colorSchemePreference == scheme.value,
+                        enabled = scheme.enabled,
+                        onClick = { mainViewModel.updateColorScheme(scheme.value) },
+                    )
+                    if (index < colorSchemes.size - 1) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
                     }
                 }
@@ -96,26 +163,50 @@ fun SettingsThemeScreen(
     }
 }
 
+private fun ThemePreference.readableName(): String =
+    name
+        .replace("_", " ")
+        .lowercase()
+        .replaceFirstChar { it.uppercase() }
+
 @Composable
 private fun ThemeOptionItem(
     title: String,
     isSelected: Boolean,
     onClick: () -> Unit,
+    subtitle: String? = null,
+    enabled: Boolean = true,
 ) {
+    val contentAlpha = if (enabled) 1f else 0.38f
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable { onClick() }
+                .clickable(enabled = enabled) { onClick() }
                 .padding(24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold),
-            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style =
+                    MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = if (isSelected) FontWeight.Black else FontWeight.SemiBold,
+                    ),
+                color =
+                    (if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                        .copy(alpha = contentAlpha),
+            )
+            if (subtitle != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                )
+            }
+        }
 
         if (isSelected) {
             Box(
@@ -123,7 +214,7 @@ private fun ThemeOptionItem(
                     Modifier
                         .size(24.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = contentAlpha)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

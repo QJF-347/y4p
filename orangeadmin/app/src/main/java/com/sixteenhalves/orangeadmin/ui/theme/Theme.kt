@@ -14,35 +14,92 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
+import com.sixteenhalves.orangeadmin.domain.ColorSchemePreference
 import com.sixteenhalves.orangeadmin.domain.ThemePreference
 
-private val DarkColorScheme =
-    darkColorScheme(
-        primary = Purple80,
-        secondary = PurpleGrey80,
-        tertiary = Pink80,
+/**
+ * The app's own palette, mirrored from orangemain's `OrangeTheme.kt`.
+ * Used whenever the user has not opted into [ColorSchemePreference.DYNAMIC]
+ * (and as the fallback on devices older than Android 12).
+ */
+private val DefaultLightColorScheme =
+    lightColorScheme(
+        primary = Pumpkin40,
+        onPrimary = LightSurface,
+        primaryContainer = Pumpkin90,
+        onPrimaryContainer = Pumpkin10,
+        secondary = Sage40,
+        onSecondary = LightSurface,
+        secondaryContainer = Sage90,
+        onSecondaryContainer = Sage10,
+        tertiary = Mint40,
+        onTertiary = LightSurface,
+        tertiaryContainer = Mint90,
+        onTertiaryContainer = Mint10,
+        error = Red40,
+        onError = LightSurface,
+        errorContainer = Red90,
+        onErrorContainer = Red10,
+        background = MintCream,
+        onBackground = LightInk,
+        surface = LightSurface,
+        onSurface = LightInk,
+        surfaceVariant = LightSurfaceVariant,
+        onSurfaceVariant = LightInkVariant,
+        surfaceContainerLowest = LightSurface,
+        surfaceContainerLow = LightSurfaceContainerLow,
+        surfaceContainer = LightSurfaceContainer,
+        surfaceContainerHigh = LightSurfaceContainerHigh,
+        surfaceContainerHighest = LightSurfaceContainerHighest,
+        outline = LightOutline,
+        outlineVariant = LightOutlineVariant,
+        inverseSurface = DarkSurface,
+        inverseOnSurface = MintCream,
+        inversePrimary = Pumpkin60,
+        surfaceTint = Pumpkin40,
     )
 
-private val LightColorScheme =
-    lightColorScheme(
-        primary = Purple40,
-        secondary = PurpleGrey40,
-        tertiary = Pink40,
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-     */
+private val DefaultDarkColorScheme =
+    darkColorScheme(
+        primary = Pumpkin60,
+        onPrimary = Pumpkin20,
+        primaryContainer = Pumpkin30,
+        onPrimaryContainer = Pumpkin90,
+        secondary = Sage80,
+        onSecondary = Sage20,
+        secondaryContainer = Sage30,
+        onSecondaryContainer = Sage90,
+        tertiary = Mint80,
+        onTertiary = Mint20,
+        tertiaryContainer = Mint30,
+        onTertiaryContainer = Mint90,
+        error = Red80,
+        onError = Red20,
+        errorContainer = Red30,
+        onErrorContainer = Red90,
+        background = DarkBackground,
+        onBackground = DarkInk,
+        surface = DarkSurface,
+        onSurface = DarkInk,
+        surfaceVariant = DarkSurfaceVariant,
+        onSurfaceVariant = DarkInkVariant,
+        surfaceContainerLowest = DarkSurfaceContainerLowest,
+        surfaceContainerLow = DarkSurfaceContainerLow,
+        surfaceContainer = DarkSurfaceContainer,
+        surfaceContainerHigh = DarkSurfaceContainerHigh,
+        surfaceContainerHighest = DarkSurfaceContainerHighest,
+        outline = DarkOutline,
+        outlineVariant = DarkOutlineVariant,
+        inverseSurface = DarkInk,
+        inverseOnSurface = DarkBackground,
+        inversePrimary = Pumpkin40,
+        surfaceTint = Pumpkin60,
     )
 
 @Composable
 fun OrangeAdminTheme(
     themePreference: ThemePreference = ThemePreference.SYSTEM_DEFAULT,
-    dynamicColor: Boolean = true,
+    colorSchemePreference: ColorSchemePreference = ColorSchemePreference.DEFAULT,
     content: @Composable () -> Unit,
 ) {
     val isSystemDark = isSystemInDarkTheme()
@@ -53,22 +110,23 @@ fun OrangeAdminTheme(
             ThemePreference.DARK -> true
         }
 
+    val useDynamicColor =
+        colorSchemePreference == ColorSchemePreference.DYNAMIC &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
     val colorScheme =
         when {
-            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            useDynamicColor -> {
                 val context = LocalContext.current
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
 
-            darkTheme -> {
-                DarkColorScheme
-            }
+            darkTheme -> DefaultDarkColorScheme
 
-            else -> {
-                LightColorScheme
-            }
+            else -> DefaultLightColorScheme
         }
 
+    // Never tint system bars with a wallpaper accent; keep them transparent/auto.
     val context = LocalContext.current
     DisposableEffect(darkTheme) {
         val activity = context as? ComponentActivity
