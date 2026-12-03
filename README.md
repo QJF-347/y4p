@@ -1,8 +1,5 @@
 # Y4P
 
-> "To go wrong in one's own way is better than to go right in someone else's."
-> — Fyodor Dostoyevsky, _Crime and Punishment_
-
 An offline-first, multi-branch retail Point-of-Sale (POS), inventory, and M-Pesa reconciliation system built for the Kenyan retail sector.
 
 The repository is a monorepo composed of three core modules sharing a strict data and transport specification ([DATA_CONTRACT.md](./DATA_CONTRACT.md), [API_CONTRACT.md](./API_CONTRACT.md)):
@@ -98,94 +95,6 @@ y4p/
 ├── API_CONTRACT.md              # v1 REST & sync protocol specification
 └── DATA_CONTRACT.md             # Locked v1 entity schemas, invariants, and state machines
 ```
-
----
-
-## Getting Started
-
-### 1. Backend (`backend/`)
-
-**Prerequisites**: Node.js `>=22`, PostgreSQL.
-
-```bash
-cd backend
-cp .env.example .env
-npm install
-```
-
-Configure `.env` (key variables):
-
-| Variable                                                      | Description                                                            | Default                                          |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
-| `PORT` / `HOST`                                               | HTTP bind address                                                      | `8080` / `0.0.0.0`                               |
-| `DATABASE_URL`                                                | PostgreSQL connection string                                           | `postgres://orange:orange@localhost:5432/orange` |
-| `JWT_SECRET`                                                  | Signing key (min 32 characters)                                        | Dev fallback in `config.ts`                      |
-| `DARAJA_FAKE`                                                 | Set `1` to simulate STK pushes locally without Safaricom network calls | `0` (`.env.example`: `1`)                        |
-| `DARAJA_CONSUMER_KEY` / `_SECRET` / `_PASSKEY` / `_SHORTCODE` | Safaricom Daraja credentials                                           | Sandbox defaults                                 |
-| `DARAJA_CALLBACK_URL` / `DARAJA_CALLBACK_SECRET`              | Public callback endpoint and shared auth secret                        | See `.env.example`                               |
-| `MEDIA_DIR` / `RAW_PAYLOAD_DIR`                               | Local directories for uploaded product images and raw Daraja callbacks | `./var/media` / `./var/raw-payloads`             |
-| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`                    | Optional startup owner bootstrap credentials                           | —                                                |
-
-Run migrations, seed the initial `OWNER` account, and start the server:
-
-```bash
-npm run migrate
-npm run seed:owner       # Defaults to admin@orange.local / admin1234 if env vars omitted
-npm run dev              # Development watch mode (or: npm run build && npm start)
-```
-
-Verify types and tests (tests run against PostgreSQL):
-
-```bash
-npm run typecheck
-npm test
-```
-
-### 2. POS Client (`orangemain/`)
-
-Default API base URL is configured in `SetupViewModel` (`https://y4p.onrender.com`) and can be overridden on the terminal Setup screen.
-
-```bash
-cd orangemain
-
-# Android
-./gradlew :androidApp:assembleDebug
-
-# Desktop (JVM)
-./gradlew :desktopApp:run
-./gradlew :desktopApp:hotRun --auto
-
-# Web
-./gradlew :webApp:wasmJsBrowserDevelopmentRun
-./gradlew :webApp:jsBrowserDevelopmentRun
-
-# iOS: open orangemain/iosApp in Xcode
-
-# Tests
-./gradlew :shared:jvmTest
-./gradlew :shared:testAndroidHostTest
-./gradlew :shared:wasmJsTest
-./gradlew :shared:jsTest
-```
-
-### 3. Admin App (`orangeadmin/`)
-
-Server URL is configured in [`ApiConfig.kt`](./orangeadmin/app/src/main/java/com/sixteenhalves/orangeadmin/ntwk/ApiConfig.kt).
-
-```bash
-cd orangeadmin
-./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
-```
-
----
-
-## Provisioning Flow
-
-1. Start the backend, run migrations, and seed an `OWNER` account.
-2. Sign in on `orangeadmin`, create a branch (e.g., `NBO-CBD-01`), and register a POS device under that branch.
-3. Open the device's credential share dialog in `orangeadmin` to display the QR code and copyable credential payload.
-4. Scan the QR code or paste the credentials into the Setup screen of `orangemain`. The terminal stores the `X-Device-Token` and begins syncing catalog items and sales automatically.
 
 ---
 
