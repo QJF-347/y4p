@@ -28,6 +28,8 @@ const Env = z.object({
 
   STK_TIMEOUT_MINUTES: z.coerce.number().int().positive().default(5),
   RAW_PAYLOAD_DIR: z.string().default("./var/raw-payloads"),
+  // Product images uploaded through POST /api/v1/media.
+  MEDIA_DIR: z.string().default("./var/media"),
 });
 
 export type Config = z.infer<typeof Env>;

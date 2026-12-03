@@ -29,7 +29,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import orangemain.shared.generated.resources.Res
 import orangemain.shared.generated.resources.add
-import orangemain.shared.generated.resources.shopping_bag
 import org.jetbrains.compose.resources.painterResource
 import org.whoismacy.mainconsumapp.data.model.Product
 import org.whoismacy.mainconsumapp.util.CurrencyFormatter
@@ -68,20 +67,11 @@ fun ProductCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.shopping_bag),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                ProductImage(
+                    imageUrl = product.imageUrl,
+                    contentDescription = product.name,
+                    modifier = Modifier.size(42.dp)
+                )
 
                 if (inCart) {
                     Surface(

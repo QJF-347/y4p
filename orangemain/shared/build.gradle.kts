@@ -58,6 +58,7 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.sqldelight.native.driver)
+            implementation(libs.ktor.client.darwin)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -76,6 +77,8 @@ kotlin {
             implementation(libs.sqldelight.async.extensions)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor3)
             implementation(libs.ktor.serialization.json)
             implementation(libs.kotlinx.serialization.json)
             api(libs.kotlinx.datetime)

@@ -94,7 +94,7 @@ The v2 target (catalog-wide product + `branch_inventory` join table) is explicit
 | `tax_rate_bp` | INTEGER / INTEGER / Int | ✓ | Yes | Default `1600` (16 %). |
 | `cost_price_cents` | BIGINT / INTEGER / Long | – | Yes | Purchase cost, for margin reports. |
 | `stock_quantity` | INTEGER / INTEGER / Int | ✓ | Yes* | *Mutable, but write semantics are constrained (§6.4): sales decrement via deltas; admin restock sets absolute values. Never free-write from an offline client outside those paths. |
-| `image_url` | TEXT / TEXT / String | – | Yes | Object-storage URL. |
+| `image_url` | TEXT / TEXT / String | – | Yes | Absolute `http(s)` URL, or a path relative to the API root from `POST /media` (API_CONTRACT §2.1). |
 | `is_active` | BOOLEAN / INTEGER / Boolean | ✓ | Yes | Default `TRUE`; hides discontinued items without deleting. |
 | `created_at` | TIMESTAMPTZ / TEXT / String | ✓ | **No** | |
 | `updated_at` | TIMESTAMPTZ / TEXT / String | ✓ | Yes | |

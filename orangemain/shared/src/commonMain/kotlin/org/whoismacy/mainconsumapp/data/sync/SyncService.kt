@@ -196,7 +196,7 @@ class SyncService(
                     category = product.categoryId?.let { categoryNames[it] }
                         ?: existing?.category
                         ?: "General",
-                    image_url = product.imageUrl,
+                    image_url = resolveImageUrl(config.baseUrl, product.imageUrl),
                     stock_quantity = product.stockQuantity.toLong(),
                     is_active = if (product.isActive) 1L else 0L,
                     created_at = existing?.created_at ?: product.updatedAt,
@@ -272,6 +272,17 @@ class SyncService(
     }
 
     private fun Double.toCents(): Long = (this * 100).roundToLong()
+
+    /**
+     * The catalog stores image paths relative to the API root (e.g.
+     * `/api/v1/media/<id>.png`), so they are made absolute against the backend
+     * this till is provisioned with. Externally hosted URLs pass through.
+     */
+    private fun resolveImageUrl(baseUrl: String, imageUrl: String?): String? {
+        val trimmed = imageUrl?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
+        return baseUrl.trimEnd('/') + "/" + trimmed.trimStart('/')
+    }
 
     private fun utcIso(localIso: String): String =
         runCatching {
