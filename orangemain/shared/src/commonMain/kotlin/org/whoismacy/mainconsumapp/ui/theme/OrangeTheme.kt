@@ -7,71 +7,81 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val LightColorScheme = lightColorScheme(
-    primary = Coral40,
-    onPrimary = Neutral99,
-    primaryContainer = Coral90,
-    onPrimaryContainer = Coral10,
-    secondary = Slate40,
-    onSecondary = Neutral99,
-    secondaryContainer = Slate90,
-    onSecondaryContainer = Slate10,
-    tertiary = Teal40,
-    onTertiary = Neutral99,
-    tertiaryContainer = Teal90,
-    onTertiaryContainer = Teal10,
+    primary = Pumpkin40,
+    onPrimary = LightSurface,
+    primaryContainer = Pumpkin90,
+    onPrimaryContainer = Pumpkin10,
+    secondary = Sage40,
+    onSecondary = LightSurface,
+    secondaryContainer = Sage90,
+    onSecondaryContainer = Sage10,
+    tertiary = Mint40,
+    onTertiary = LightSurface,
+    tertiaryContainer = Mint90,
+    onTertiaryContainer = Mint10,
     error = Red40,
-    onError = Neutral99,
+    onError = LightSurface,
     errorContainer = Red90,
     onErrorContainer = Red10,
-    background = Neutral95,
-    onBackground = Neutral10,
-    surface = Neutral99,
-    onSurface = Neutral10,
-    surfaceVariant = Neutral90,
-    onSurfaceVariant = Neutral40,
-    outline = NeutralVariant80,
-    outlineVariant = NeutralVariant90,
-    inverseSurface = Neutral20,
-    inverseOnSurface = Neutral95,
-    inversePrimary = Coral80,
-    surfaceTint = SurfaceTint,
+    background = MintCream,
+    onBackground = LightInk,
+    surface = LightSurface,
+    onSurface = LightInk,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightInkVariant,
+    surfaceContainerLowest = LightSurface,
+    surfaceContainerLow = LightSurfaceContainerLow,
+    surfaceContainer = LightSurfaceContainer,
+    surfaceContainerHigh = LightSurfaceContainerHigh,
+    surfaceContainerHighest = LightSurfaceContainerHighest,
+    outline = LightOutline,
+    outlineVariant = LightOutlineVariant,
+    inverseSurface = DarkSurface,
+    inverseOnSurface = MintCream,
+    inversePrimary = Pumpkin60,
+    surfaceTint = Pumpkin40,
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Coral80,
-    onPrimary = Coral20,
-    primaryContainer = Coral30,
-    onPrimaryContainer = Coral90,
-    secondary = Slate80,
-    onSecondary = Slate20,
-    secondaryContainer = Slate30,
-    onSecondaryContainer = Slate90,
-    tertiary = Teal80,
-    onTertiary = Teal20,
-    tertiaryContainer = Teal30,
-    onTertiaryContainer = Teal90,
+    primary = Pumpkin60,
+    onPrimary = Pumpkin20,
+    primaryContainer = Pumpkin30,
+    onPrimaryContainer = Pumpkin90,
+    secondary = Sage80,
+    onSecondary = Sage20,
+    secondaryContainer = Sage30,
+    onSecondaryContainer = Sage90,
+    tertiary = Mint80,
+    onTertiary = Mint20,
+    tertiaryContainer = Mint30,
+    onTertiaryContainer = Mint90,
     error = Red80,
     onError = Red20,
     errorContainer = Red30,
     onErrorContainer = Red90,
-    background = PureBlack,
-    onBackground = Neutral90,
+    background = DarkBackground,
+    onBackground = DarkInk,
     surface = DarkSurface,
-    onSurface = Neutral90,
+    onSurface = DarkInk,
     surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = NeutralVariant80,
+    onSurfaceVariant = DarkInkVariant,
+    surfaceContainerLowest = DarkSurfaceContainerLowest,
+    surfaceContainerLow = DarkSurfaceContainerLow,
+    surfaceContainer = DarkSurfaceContainer,
+    surfaceContainerHigh = DarkSurfaceContainerHigh,
+    surfaceContainerHighest = DarkSurfaceContainerHighest,
     outline = DarkOutline,
     outlineVariant = DarkOutlineVariant,
-    inverseSurface = Neutral90,
-    inverseOnSurface = PureBlack,
-    inversePrimary = Coral40,
-    surfaceTint = SurfaceTint,
+    inverseSurface = DarkInk,
+    inverseOnSurface = DarkBackground,
+    inversePrimary = Pumpkin40,
+    surfaceTint = Pumpkin60,
 )
 
 @Composable
 fun AppTheme(
     themeMode: ThemeMode = ThemeMode.LIGHT,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val isDark = themeMode == ThemeMode.DARK
     val colorScheme = if (isDark) DarkColorScheme else LightColorScheme
@@ -79,17 +89,17 @@ fun AppTheme(
     MaterialTheme(
         colorScheme = colorScheme,
         typography = getAppTypography(),
-        content = content
+        content = content,
     )
 }
 
 @Composable
 fun OrangeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     AppTheme(
         themeMode = if (darkTheme) ThemeMode.DARK else ThemeMode.LIGHT,
-        content = content
+        content = content,
     )
 }
