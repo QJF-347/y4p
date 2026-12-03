@@ -1,6 +1,7 @@
 package com.sixteenhalves.orangeadmin.screens.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,14 +17,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +46,9 @@ import com.sixteenhalves.orangeadmin.domain.BranchOverview
 import com.sixteenhalves.orangeadmin.domain.DashboardSummary
 import com.sixteenhalves.orangeadmin.domain.TopSeller
 import com.sixteenhalves.orangeadmin.utils.formatKes
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val CardShape = RoundedCornerShape(24.dp)
 
@@ -45,6 +58,17 @@ fun PopulatedDashboard(
     branchOverviews: List<BranchOverview>,
     modifier: Modifier = Modifier,
 ) {
+    var showTodayStats by rememberSaveable { mutableStateOf(false) }
+    val hasSalesToday = summary.salesTodayCount > 0
+
+    if (showTodayStats && hasSalesToday) {
+        TodayStatsSheet(
+            summary = summary,
+            branchOverviews = branchOverviews,
+            onDismiss = { showTodayStats = false },
+        )
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 120.dp),
@@ -55,7 +79,10 @@ fun PopulatedDashboard(
         }
 
         item {
-            MainSalesCard(summary = summary)
+            MainSalesCard(
+                summary = summary,
+                onClick = { if (hasSalesToday) showTodayStats = true },
+            )
         }
 
         item {
@@ -131,12 +158,248 @@ private fun DashboardHeader() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainSalesCard(summary: DashboardSummary) {
+private fun TodayStatsSheet(
+    summary: DashboardSummary,
+    branchOverviews: List<BranchOverview>,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column {
+                Text(
+                    text = "Today's stats",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = todayLabel(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            SheetSalesCard(summary = summary, branchOverviews = branchOverviews)
+
+            if (summary.pendingPayments > 0) {
+                PendingPaymentsCard(count = summary.pendingPayments)
+            }
+
+            BranchBreakdownCard(branches = branchOverviews)
+
+            TopProductsList(topSellers = summary.topSellers)
+        }
+    }
+}
+
+@Composable
+private fun SheetSalesCard(
+    summary: DashboardSummary,
+    branchOverviews: List<BranchOverview>,
+) {
     val colors = MaterialTheme.colorScheme
+    val branchesSelling = branchOverviews.count { it.stats.todaySalesCents > 0 }
+    val averageOrderCents =
+        if (summary.salesTodayCount > 0) summary.salesTodayCents / summary.salesTodayCount else 0L
 
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.primary),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Sales today",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = colors.onPrimary.copy(alpha = 0.85f),
+                )
+                Pill(
+                    text = "${summary.salesTodayCount} orders",
+                    containerColor = colors.onPrimary.copy(alpha = 0.18f),
+                    contentColor = colors.onPrimary,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = formatKes(summary.salesTodayCents),
+                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black),
+                color = colors.onPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SheetStat(
+                    label = "Average order",
+                    value = formatKes(averageOrderCents),
+                    modifier = Modifier.weight(1f),
+                )
+                SheetStat(
+                    label = "Branches selling",
+                    value = branchesSelling.toString(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Column(
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.onPrimary.copy(alpha = 0.12f))
+                .padding(14.dp),
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+            color = colors.onPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onPrimary.copy(alpha = 0.8f),
+        )
+    }
+}
+
+@Composable
+private fun BranchBreakdownCard(branches: List<BranchOverview>) {
+    val colors = MaterialTheme.colorScheme
+    val selling =
+        branches
+            .filter { it.stats.todaySalesCents > 0 }
+            .sortedByDescending { it.stats.todaySalesCents }
+
+    if (selling.isEmpty()) return
+
+    val maxSale = selling.maxOfOrNull { it.stats.todaySalesCents.toFloat() }?.coerceAtLeast(1f) ?: 1f
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(modifier = Modifier.padding(24.dp)) {
+            Text(
+                text = "By branch",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = colors.onSurface,
+            )
+
+            selling.forEachIndexed { index, overview ->
+                Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = overview.branch.name,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = colors.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text =
+                                    if (overview.stats.salesCount == 1) {
+                                        "1 order"
+                                    } else {
+                                        "${overview.stats.salesCount} orders"
+                                    },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            text = formatKes(overview.stats.todaySalesCents),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
+                            color = colors.onSurface,
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(colors.surfaceContainerHigh),
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth(
+                                        fraction = (overview.stats.todaySalesCents.toFloat() / maxSale).coerceIn(0.04f, 1f),
+                                    )
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(if (index == 0) colors.primary else colors.primary.copy(alpha = 0.45f)),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun todayLabel(): String =
+    SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date())
+
+@Composable
+private fun MainSalesCard(
+    summary: DashboardSummary,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .clickable(enabled = summary.salesTodayCount > 0, onClick = onClick),
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = colors.primary),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -177,6 +440,31 @@ private fun MainSalesCard(summary: DashboardSummary) {
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.onPrimary.copy(alpha = 0.85f),
                 )
+
+                if (summary.salesTodayCount > 0) {
+                    Spacer(modifier = Modifier.height(18.dp))
+                    Row(
+                        modifier =
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.onPrimary.copy(alpha = 0.14f))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.outline_bar_chart_24),
+                            contentDescription = null,
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = "Tap for today's breakdown",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = colors.onPrimary,
+                        )
+                    }
+                }
             }
         }
     }
