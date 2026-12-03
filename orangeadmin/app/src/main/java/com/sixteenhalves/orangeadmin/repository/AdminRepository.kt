@@ -25,12 +25,16 @@ import com.sixteenhalves.orangeadmin.ntwk.NetworkService
 import com.sixteenhalves.orangeadmin.ntwk.ProductDto
 import com.sixteenhalves.orangeadmin.ntwk.RestockRequest
 import com.sixteenhalves.orangeadmin.ntwk.SalesTrendDto
+import com.sixteenhalves.orangeadmin.ntwk.absoluteMediaUrl
 import com.sixteenhalves.orangeadmin.ntwk.toUserMessage
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import java.security.SecureRandom
 import javax.inject.Inject
@@ -84,7 +88,15 @@ interface AdminRepository {
         categoryName: String?,
         priceCents: Long,
         stock: Int,
+        imageUrl: String? = null,
     ): Result<Unit>
+
+    /** Uploads a product image and returns the absolute URL to store in `image_url`. */
+    suspend fun uploadProductImage(
+        bytes: ByteArray,
+        mimeType: String,
+        fileName: String,
+    ): Result<String>
 
     suspend fun restock(
         productId: String,
@@ -350,6 +362,7 @@ class AdminRepositoryImpl
             categoryName: String?,
             priceCents: Long,
             stock: Int,
+            imageUrl: String?,
         ): Result<Unit> =
             try {
                 val categoryId = resolveCategoryId(branchId, categoryName)
@@ -361,11 +374,32 @@ class AdminRepositoryImpl
                             categoryId = categoryId,
                             priceCents = priceCents,
                             stockQuantity = stock,
+                            imageUrl = imageUrl?.trim()?.ifBlank { null },
                         ),
                     )
                 }.getOrThrow()
                 invalidateBranches()
                 Result.success(Unit)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+
+        override suspend fun uploadProductImage(
+            bytes: ByteArray,
+            mimeType: String,
+            fileName: String,
+        ): Result<String> =
+            try {
+                val part =
+                    MultipartBody.Part.createFormData(
+                        name = "file",
+                        filename = fileName,
+                        body = bytes.toRequestBody(mimeType.toMediaTypeOrNull()),
+                    )
+                val upload = apiCall { networkService.uploadMedia(part) }.getOrThrow()
+                val url = absoluteMediaUrl(upload.url)
+                    ?: return Result.failure(IllegalStateException("The server did not return an image url"))
+                Result.success(url)
             } catch (e: Exception) {
                 Result.failure(e)
             }

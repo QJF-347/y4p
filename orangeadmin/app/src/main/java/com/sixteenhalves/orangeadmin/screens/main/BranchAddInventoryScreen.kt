@@ -61,8 +61,6 @@ import com.sixteenhalves.orangeadmin.domain.UiState
 import com.sixteenhalves.orangeadmin.utils.formatKes
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
-// region ── Main Screen ──────────────────────────────────────────────────────────
-
 @Composable
 fun BranchAddInventoryScreen(
     mainViewModel: MainViewModel,

@@ -387,10 +387,33 @@ class MainViewModel
             priceCents: Long,
             stock: Int,
             onCreated: () -> Unit,
+            imageUrl: String? = null,
+            imageBytes: ByteArray? = null,
+            imageMimeType: String = "image/jpeg",
         ) {
             viewModelScope.launch {
+                // A picked file is uploaded first; an external link is used as-is.
+                val uploadedUrl =
+                    if (imageBytes != null) {
+                        adminRepository
+                            .uploadProductImage(imageBytes, imageMimeType, "product-image.jpg")
+                            .getOrElse {
+                                triggerEvent(it.userFacingMessage("Couldn't upload the product image"))
+                                return@launch
+                            }
+                    } else {
+                        null
+                    }
+
                 adminRepository
-                    .createProduct(branchId, name, categoryName, priceCents, stock)
+                    .createProduct(
+                        branchId,
+                        name,
+                        categoryName,
+                        priceCents,
+                        stock,
+                        imageUrl = uploadedUrl ?: imageUrl,
+                    )
                     .onSuccess {
                         triggerEvent("$name added to inventory")
                         refreshInventory()

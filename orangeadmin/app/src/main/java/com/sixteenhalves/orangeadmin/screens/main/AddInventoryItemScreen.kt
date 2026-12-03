@@ -1,5 +1,8 @@
 package com.sixteenhalves.orangeadmin.screens.main
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,20 +42,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
 import com.sixteenhalves.orangeadmin.domain.Branch
@@ -60,6 +68,9 @@ import com.sixteenhalves.orangeadmin.domain.UiState
 import com.sixteenhalves.orangeadmin.utils.InventoryInput
 import com.sixteenhalves.orangeadmin.utils.formatKes
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AddInventoryItemScreen(
@@ -74,6 +85,47 @@ fun AddInventoryItemScreen(
     var initialQuantity by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var selectedBranchId by remember { mutableStateOf(initialBranchId) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var imageMimeType by remember { mutableStateOf("image/jpeg") }
+    var imageLink by remember { mutableStateOf("") }
+    var imageError by remember { mutableStateOf<String?>(null) }
+
+    // The picked file is read here so the view model only ever sees bytes.
+    val imagePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            imageError = null
+            imageLink = ""
+            imageUri = uri
+            scope.launch {
+                val loaded =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                            mime to context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        }.getOrNull()
+                    }
+                val bytes = loaded?.second
+                if (bytes == null) {
+                    imageUri = null
+                    imageBytes = null
+                    imageError = "Couldn't read that image"
+                    return@launch
+                }
+                if (bytes.size > MAX_IMAGE_BYTES) {
+                    imageUri = null
+                    imageBytes = null
+                    imageError = "Choose an image under 2 MB"
+                    return@launch
+                }
+                imageMimeType = loaded.first
+                imageBytes = bytes
+            }
+        }
 
     val branchesState by mainViewModel.branches.collectAsStateWithLifecycle()
 
@@ -102,6 +154,9 @@ fun AddInventoryItemScreen(
                 priceCents = priceCents,
                 stock = parsedQuantity,
                 onCreated = onBack,
+                imageUrl = imageLink.trim().ifBlank { null },
+                imageBytes = imageBytes,
+                imageMimeType = imageMimeType,
             )
         }
     }
@@ -138,6 +193,25 @@ fun AddInventoryItemScreen(
                 onItemNameChange = { itemName = it },
                 itemCategory = itemCategory,
                 onItemCategoryChange = { itemCategory = it },
+            )
+
+            ProductImageSection(
+                imageUri = imageUri,
+                imageLink = imageLink,
+                onImageLinkChange = {
+                    imageLink = it
+                    imageUri = null
+                    imageBytes = null
+                    imageError = null
+                },
+                imageError = imageError,
+                onPickImage = { imagePicker.launch("image/*") },
+                onClearImage = {
+                    imageUri = null
+                    imageBytes = null
+                    imageLink = ""
+                    imageError = null
+                },
             )
 
             PricingStockSection(
@@ -389,6 +463,91 @@ private fun ProductDetailsSection(
                 label = "Category (Optional)",
                 placeHolderText = "e.g. Fresh Produce, Dairy",
             )
+        }
+    }
+}
+
+private const val MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
+@Composable
+private fun ProductImageSection(
+    imageUri: Uri?,
+    imageLink: String,
+    onImageLinkChange: (String) -> Unit,
+    imageError: String?,
+    onPickImage: () -> Unit,
+    onClearImage: () -> Unit,
+) {
+    Column {
+        SectionHeader(
+            title = "Product Image",
+            subtitle = "Upload a photo or link one hosted elsewhere",
+        )
+
+        ModernCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(88.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // Sits underneath the photo, so it is also the failed-load fallback.
+                    Icon(
+                        painter = painterResource(id = R.drawable.baseline_cloud_upload_24),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(28.dp),
+                    )
+                    val preview = imageUri ?: imageLink.trim().ifBlank { null }
+                    if (preview != null) {
+                        AsyncImage(
+                            model = preview,
+                            contentDescription = "Product image preview",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    FilledTonalButton(
+                        onClick = onPickImage,
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(
+                            text = "Choose image",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
+                    if (imageUri != null || imageLink.isNotBlank()) {
+                        TextButton(onClick = onClearImage) { Text("Remove") }
+                    }
+                    Text(
+                        text = "JPEG, PNG, WebP or GIF · up to 2 MB",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SharedTextField(
+                value = imageLink,
+                onValueChange = onImageLinkChange,
+                label = "Or paste an image link",
+                placeHolderText = "https://…",
+            )
+
+            if (imageError != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                FieldError(message = imageError)
+            }
         }
     }
 }
