@@ -1,0 +1,42 @@
+name: Application releases for Orange Main
+on:
+  push:
+    tags:
+      - "orangemain-v*.*.*"
+
+jobs:
+  build-and-upload:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            task: ":composeApp:packageAppImage : composeApp:assemleRelease"
+            artifact_pattern: "composeApp/build/compose/binaries/main/appImage/* composeApp/build/outputs/apk/releases/*.apk"
+          - os: windows-latest
+            task: ":composeApp:packageMsi"
+            artifact_pattern: "composeApp/build/compose/binaries/main/msi/*.msi"
+          - os: macos-latest
+            task: ":composeApp:packageDmg"
+            artifact_pattern: "composeApp/build/compose/binaries/main/dmg/*.dmg"
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distributions: "zulu"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: Build Native Artifacts
+        run: ./gradlew ${{ matrix.task }}
+
+      - name: Upload to Github Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload ${{ github.ref_name }} ${{ matrix.artifact_pattern }} --clobber

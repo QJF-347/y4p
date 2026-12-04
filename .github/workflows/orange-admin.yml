@@ -1,0 +1,32 @@
+name: Releases for Orange Admin
+
+on:
+  push:
+    tags:
+      - "orangeadmin-v*.*.*"
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distrbution: "zulu"
+          java-version: "17"
+          cache: "gradle"
+
+      - name: Build Android APK
+        run: ./gradlew :mobileApp:assembleRelease
+
+      - name: Create github release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create ${{ github.ref_name }} -- title "Orange Admin Mobile App ${{ github.ref_name }}" -- generate-notes mobileApp/build/outputs/apk/release/jetpack-compose-app-*.apk
