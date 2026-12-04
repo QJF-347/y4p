@@ -12,7 +12,6 @@ import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 @Composable
 fun AuthShell(
     mainViewModel: MainViewModel,
-    authViewModel: AuthViewModel,
     content: @Composable () -> Unit,
 ) {
     val snackbarHostState = mainViewModel.snackbarHostState
