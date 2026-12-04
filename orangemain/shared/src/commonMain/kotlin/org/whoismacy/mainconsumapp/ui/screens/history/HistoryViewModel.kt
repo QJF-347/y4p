@@ -12,8 +12,10 @@ import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import org.whoismacy.mainconsumapp.data.model.PaymentMethod
+import org.whoismacy.mainconsumapp.data.model.PaymentStatus
 import org.whoismacy.mainconsumapp.data.model.Sale
 import org.whoismacy.mainconsumapp.data.model.SaleItem
+import org.whoismacy.mainconsumapp.data.network.NetworkMonitor
 import org.whoismacy.mainconsumapp.data.repository.TransactionRepository
 import kotlin.time.Clock
 
@@ -50,12 +52,16 @@ data class HistoryState(
     val searchQuery: String = "",
     val dateFilter: DateFilter = DateFilter.ALL,
     val sortOrder: SortOrder = SortOrder.NEWEST_FIRST,
-    val dailySummary: DailySummary = DailySummary()
+    val dailySummary: DailySummary = DailySummary(),
+    /** M-PESA sales still waiting on the backend to settle. */
+    val pendingMpesaCount: Int = 0,
+    val isOnline: Boolean = true
 )
 
 class HistoryViewModel(
     private val transactionRepository: TransactionRepository,
-    private val clock: Clock
+    private val clock: Clock,
+    private val networkMonitor: NetworkMonitor,
 ) : ViewModel() {
     private val _state = MutableStateFlow(HistoryState())
     val state: StateFlow<HistoryState> = _state.asStateFlow()
@@ -63,6 +69,12 @@ class HistoryViewModel(
     private var detailJob: Job? = null
 
     init {
+        _state.update { it.copy(isOnline = networkMonitor.isOnline.value) }
+        viewModelScope.launch {
+            networkMonitor.isOnline.collect { online ->
+                _state.update { it.copy(isOnline = online) }
+            }
+        }
         loadHistory()
     }
 
@@ -83,7 +95,8 @@ class HistoryViewModel(
                         allSales = sales,
                         filteredSales = filtered,
                         isLoading = false,
-                        dailySummary = summary
+                        dailySummary = summary,
+                        pendingMpesaCount = sales.count { it.paymentStatus == PaymentStatus.PENDING },
                     )
                 }
             }

@@ -94,6 +94,11 @@ fun HistoryScreen(viewModel: HistoryViewModel = koinViewModel()) {
                 totalCount = state.allSales.size,
             )
 
+            if (!state.isOnline && state.pendingMpesaCount > 0) {
+                Spacer(modifier = Modifier.height(10.dp))
+                OfflinePendingNotice(count = state.pendingMpesaCount)
+            }
+
             Spacer(modifier = Modifier.height(10.dp))
 
             DailySummarySection(
@@ -155,6 +160,23 @@ private fun HistoryHeader(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun OfflinePendingNotice(count: Int) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+    ) {
+        Text(
+            text = "No internet connection — ${pluralizeCount(count, "pending M-PESA sale")} " +
+                "can't be confirmed until you're back online.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
         )
     }
 }
@@ -509,22 +531,6 @@ private fun SaleRowHeader(sale: Sale) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.receipt),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "#${sale.receiptNumber}",

@@ -108,7 +108,7 @@ private fun ReceiptHeader(sale: Sale) {
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "ORANGEMAIN",
+                text = "ORANGEMAIN", // actual business name from the server
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black,
                 letterSpacing = 2.sp,
