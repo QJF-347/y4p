@@ -1,26 +1,36 @@
 name: Application releases for Orange Main
+
 on:
   push:
     tags:
       - "orangemain-v*.*.*"
 
 jobs:
-  build-and-upload:
+  build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            task: ":composeApp:packageAppImage : composeApp:assemleRelease"
-            artifact_pattern: "composeApp/build/compose/binaries/main/appImage/* composeApp/build/outputs/apk/releases/*.apk"
+            task: ":desktopApp:packageAppImage :androidApp:assembleRelease"
+            is_linux: true
+            artifact_path: |
+              orangemain/desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz
+              orangemain/androidApp/build/outputs/apk/release/*.apk
           - os: windows-latest
-            task: ":composeApp:packageMsi"
-            artifact_pattern: "composeApp/build/compose/binaries/main/msi/*.msi"
+            task: ":desktopApp:packageMsi"
+            is_linux: false
+            artifact_path: orangemain/desktopApp/build/compose/binaries/main/msi/*.msi
           - os: macos-latest
-            task: ":composeApp:packageDmg"
-            artifact_pattern: "composeApp/build/compose/binaries/main/dmg/*.dmg"
+            task: ":desktopApp:packageDmg"
+            is_linux: false
+            artifact_path: orangemain/desktopApp/build/compose/binaries/main/dmg/*.dmg
     runs-on: ${{ matrix.os }}
-    permissions:
-      contents: write
+    defaults:
+      run:
+        working-directory: orangemain
+        shell: bash
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -31,12 +41,46 @@ jobs:
           distribution: "zulu"
           java-version: "17"
           cache: "gradle"
+          cache-dependency-path: |
+            orangemain/gradle/libs.versions.toml
+            orangemain/gradle/wrapper/gradle-wrapper.properties
+            orangemain/**/*.gradle*
 
       - name: Build Native Artifacts
         run: ./gradlew ${{ matrix.task }}
 
-      - name: Upload to Github Release
+      - name: Package Linux AppImage
+        if: matrix.is_linux
+        run: |
+          tar -C desktopApp/build/compose/binaries/main/appImage \
+            -czf desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz .
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-${{ matrix.os }}
+          path: ${{ matrix.artifact_path }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload ${{ github.ref_name }} ${{ matrix.artifact_pattern }} --clobber
+          gh release create "${{ github.ref_name }}" \
+            --repo "${{ github.repository }}" \
+            --title "Orange Main ${{ github.ref_name }}" \
+            --generate-notes \
+            artifacts/*

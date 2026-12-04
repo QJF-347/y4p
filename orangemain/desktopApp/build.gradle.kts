@@ -24,18 +24,24 @@ compose.desktop {
         }
 
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "org.whoismacy.mainconsumapp"
             packageVersion = "1.0.0"
 
+            targetFormats(
+                TargetFormat.Dmg,
+                TargetFormat.Msi,
+                TargetFormat.Deb,
+                TargetFormat.AppImage,
+            )
+
             macOS {
-                iconFile.set(project.file("src/desktopMain/resources/icon.icns"))
+                iconFile.set(project.file("src/main/resources/icon.icns"))
             }
             windows {
-                iconFile.set(project.file("src/desktopMain/resources/icon.ico"))
+                iconFile.set(project.file("src/main/resources/icon.ico"))
             }
             linux {
-                iconFile.set(project.file("src/desktopMain/resources/icon.png"))
+                iconFile.set(project.file("src/main/resources/icon.png"))
             }
         }
     }
