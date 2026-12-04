@@ -56,8 +56,8 @@ val dataModule = module {
 
 val viewModelModule = module {
     viewModel { PosViewModel(get(), get()) }
-    viewModel { CheckoutViewModel(get(), get(), get(), get(), get()) }
-    viewModel { HistoryViewModel(get(), get()) }
+    viewModel { CheckoutViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { HistoryViewModel(get(), get(), get()) }
     viewModel { SetupViewModel(get(), get()) }
 }
 

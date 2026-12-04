@@ -12,6 +12,7 @@ import org.whoismacy.mainconsumapp.data.model.CartItem
 import org.whoismacy.mainconsumapp.data.model.PaymentMethod
 import org.whoismacy.mainconsumapp.data.model.PaymentStatus
 import org.whoismacy.mainconsumapp.data.model.Sale
+import org.whoismacy.mainconsumapp.data.network.NetworkMonitor
 import org.whoismacy.mainconsumapp.data.remote.ApiException
 import org.whoismacy.mainconsumapp.data.remote.BackendApi
 import org.whoismacy.mainconsumapp.data.repository.CartRepository
@@ -60,6 +61,11 @@ data class CheckoutState(
      */
     val pendingSplitSale: Sale? = null,
     val pendingSplitPhone: String? = null,
+    /**
+     * M-PESA settles through the backend, so with no internet it is not an
+     * option at this till until the connection comes back.
+     */
+    val isOnline: Boolean = true,
 )
 
 class CheckoutViewModel(
@@ -67,13 +73,30 @@ class CheckoutViewModel(
     private val syncService: SyncService,
     private val settingsRepository: SettingsRepository,
     private val transactionRepository: TransactionRepository,
-    private val cartRepository: CartRepository
+    private val cartRepository: CartRepository,
+    private val networkMonitor: NetworkMonitor,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CheckoutState())
     val state: StateFlow<CheckoutState> = _state.asStateFlow()
 
     init {
-        _state.update { it.copy(cartItems = cartRepository.cartItems.value) }
+        _state.update {
+            it.copy(
+                cartItems = cartRepository.cartItems.value,
+                isOnline = networkMonitor.isOnline.value,
+            )
+        }
+        viewModelScope.launch {
+            networkMonitor.isOnline.collect { online -> applyConnectivity(online) }
+        }
+    }
+
+    /**
+     * Losing the connection pulls the tender back to cash, since an M-PESA or
+     * split sale cannot be started and an STK prompt would never be answered.
+     */
+    private fun applyConnectivity(online: Boolean) {
+        _state.update { it.withConnectivity(online) }
     }
 
     /** Called once when the screen opens with the order total. */
@@ -100,6 +123,10 @@ class CheckoutViewModel(
     }
 
     fun setPaymentMethod(method: PaymentMethod) {
+        if (method != PaymentMethod.CASH && !networkMonitor.isOnline.value) {
+            _state.update { it.copy(paymentError = OFFLINE_MPESA_MESSAGE) }
+            return
+        }
         // Keep the cash amount and the M-PESA number in separate fields so
         // switching method never overwrites either.
         _state.update {
@@ -156,6 +183,10 @@ class CheckoutViewModel(
      * API_CONTRACT §5: the gateway, not the till, talks to Daraja.
      */
     fun sendStkPush(totalAmount: Double) {
+        if (!networkMonitor.isOnline.value) {
+            _state.update { it.copy(paymentError = OFFLINE_MPESA_MESSAGE) }
+            return
+        }
         val phoneNumber = _state.value.phoneNumberText
         val items = cartRepository.cartItems.value
         if (!isPlausibleKenyanMsisdn(phoneNumber)) {
@@ -314,6 +345,10 @@ class CheckoutViewModel(
      * PENDING and its M-PESA leg can be retried without taking the cash again.
      */
     fun sendSplitSale(totalAmount: Double) {
+        if (!networkMonitor.isOnline.value) {
+            _state.update { it.copy(paymentError = OFFLINE_MPESA_MESSAGE) }
+            return
+        }
         val cash = _state.value.splitCashText.toDoubleOrNull() ?: 0.0
         val phone = _state.value.phoneNumberText
         val cashCents = (cash * 100).roundToLong()
@@ -377,6 +412,10 @@ class CheckoutViewModel(
     /** Restarts just the M-PESA leg of a PENDING split sale; the cash is untouched. */
     fun retrySplitStk() {
         val sale = _state.value.pendingSplitSale ?: return
+        if (!networkMonitor.isOnline.value) {
+            _state.update { it.copy(paymentError = OFFLINE_MPESA_MESSAGE) }
+            return
+        }
         val phone = _state.value.pendingSplitPhone ?: _state.value.phoneNumberText
         if (!isPlausibleKenyanMsisdn(phone)) {
             _state.update { it.copy(paymentError = "Enter a 10-digit M-PESA number, e.g. 0712345678") }
@@ -497,6 +536,8 @@ class CheckoutViewModel(
         raw.filter { it.isDigit() }.length == MPESA_PHONE_DIGITS
 
     private companion object {
+        const val OFFLINE_MPESA_MESSAGE =
+            "No internet connection — M-PESA needs internet. Take cash instead."
         const val MPESA_PHONE_DIGITS = 10
         const val DEFAULT_POLL_MS = 2_000L
         const val POLL_TIMEOUT_MS = 120_000L
@@ -505,13 +546,29 @@ class CheckoutViewModel(
 
 /** Raw keypad text for an amount, without currency formatting or grouping. */
 internal fun amountInputText(amount: Double): String = centsToInputText(amountCents(amount))
-
 /** Whole shillings print without decimals; cents keep two digits. */
 internal fun centsToInputText(cents: Long): String {
     val safe = cents.coerceAtLeast(0L)
     val whole = safe / 100
     val frac = safe % 100
     return if (frac == 0L) whole.toString() else "$whole.${frac.toString().padStart(2, '0')}"
+}
+
+/**
+ * Applies a connectivity change to the checkout: an M-PESA or split tender is
+ * impossible without internet, so it drops back to cash. Kept separate from the
+ * ViewModel so the fallback rules can be tested without a database.
+ */
+internal fun CheckoutState.withConnectivity(online: Boolean): CheckoutState = when {
+    isOnline == online -> this
+    online -> copy(isOnline = true)
+    selectedPaymentMethod == PaymentMethod.CASH -> copy(isOnline = false)
+    else -> copy(
+        isOnline = false,
+        selectedPaymentMethod = PaymentMethod.CASH,
+        keypadTarget = KeypadTarget.CASH_RECEIVED,
+        replaceOnNextKey = false,
+    )
 }
 
 private fun amountCents(amount: Double): Long = (amount * 100).roundToLong()

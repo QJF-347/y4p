@@ -290,6 +290,7 @@ private fun PosTabSelector(
             selected = selectedTab == 0,
             onClick = { onSelect(0) },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            icon = {},
         ) {
             Text("Products", fontWeight = FontWeight.SemiBold)
         }
@@ -297,6 +298,7 @@ private fun PosTabSelector(
             selected = selectedTab == 1,
             onClick = { onSelect(1) },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            icon = {},
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

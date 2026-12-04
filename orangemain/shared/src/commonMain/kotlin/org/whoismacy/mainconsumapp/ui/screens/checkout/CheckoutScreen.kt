@@ -165,6 +165,7 @@ private fun CompactCheckout(
     ) {
         PaymentMethodSelector(
             selected = state.selectedPaymentMethod,
+            isOnline = state.isOnline,
             onSelect = viewModel::setPaymentMethod,
         )
         PaymentPane(
@@ -425,6 +426,7 @@ private fun PaymentPanel(
     ) {
         PaymentMethodSelector(
             selected = state.selectedPaymentMethod,
+            isOnline = state.isOnline,
             onSelect = viewModel::setPaymentMethod,
         )
 
@@ -453,22 +455,34 @@ private fun PaymentPanel(
 @Composable
 private fun PaymentMethodSelector(
     selected: PaymentMethod,
+    isOnline: Boolean,
     onSelect: (PaymentMethod) -> Unit,
 ) {
+    // Both M-PESA tenders settle through the backend, so they need internet.
     val methods = listOf(
-        PaymentMethod.CASH to "Cash",
-        PaymentMethod.MPESA to "M-PESA",
-        PaymentMethod.SPLIT to "Split",
+        Triple(PaymentMethod.CASH, "Cash", true),
+        Triple(PaymentMethod.MPESA, "M-PESA", isOnline),
+        Triple(PaymentMethod.SPLIT, "Split", isOnline),
     )
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        methods.forEachIndexed { index, (method, label) ->
-            SegmentedButton(
-                selected = selected == method,
-                onClick = { onSelect(method) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = methods.size),
-            ) {
-                Text(label, fontWeight = FontWeight.SemiBold)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            methods.forEachIndexed { index, (method, label, enabled) ->
+                SegmentedButton(
+                    selected = selected == method,
+                    onClick = { onSelect(method) },
+                    enabled = enabled,
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = methods.size),
+                ) {
+                    Text(label, fontWeight = FontWeight.SemiBold)
+                }
             }
+        }
+        if (!isOnline) {
+            Text(
+                text = "No internet connection — M-PESA needs internet. Take cash instead.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
         }
     }
 }
@@ -844,8 +858,8 @@ private fun PaymentActionButton(
 
     val enabled = !state.isProcessing && when (state.selectedPaymentMethod) {
         PaymentMethod.CASH -> tender.canCompleteCash
-        PaymentMethod.MPESA -> tender.canSendStk
-        PaymentMethod.SPLIT -> tender.canSplit || state.pendingSplitSale != null
+        PaymentMethod.MPESA -> state.isOnline && tender.canSendStk
+        PaymentMethod.SPLIT -> state.isOnline && (tender.canSplit || state.pendingSplitSale != null)
     }
 
     Button(
