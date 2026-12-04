@@ -28,7 +28,7 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
@@ -38,6 +38,17 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val version = project.findProperty("APP_VERSION")?.toString() ?: "1.0.0"
+        variant.outputs.forEach { output ->
+            if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
+                output.outputFileName.set("orangeadmin-$version-${variant.name}.apk")
+            }
+        }
     }
 }
 

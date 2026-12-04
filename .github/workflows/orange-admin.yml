@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    defaults:
+      run:
+        working-directory: orangeadmin
 
     steps:
       - name: Checkout Code
@@ -21,12 +24,19 @@ jobs:
           distribution: "zulu"
           java-version: "17"
           cache: "gradle"
+          cache-dependency-path: |
+            orangeadmin/gradle/libs.versions.toml
+            orangeadmin/gradle/wrapper/gradle-wrapper.properties
+            orangeadmin/**/*.gradle*
 
       - name: Build Android APK
-        run: ./gradlew :mobileApp:assembleRelease
+        run: ./gradlew :app:assembleRelease
 
-      - name: Create github release
+      - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create ${{ github.ref_name }} -- title "Orange Admin Mobile App ${{ github.ref_name }}" -- generate-notes mobileApp/build/outputs/apk/release/jetpack-compose-app-*.apk
+          gh release create "${{ github.ref_name }}" \
+            --title "Orange Admin Mobile App ${{ github.ref_name }}" \
+            --generate-notes \
+            app/build/outputs/apk/release/*.apk
