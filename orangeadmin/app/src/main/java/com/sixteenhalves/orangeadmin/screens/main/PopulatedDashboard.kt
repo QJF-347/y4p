@@ -64,7 +64,6 @@ fun PopulatedDashboard(
     if (showTodayStats && hasSalesToday) {
         TodayStatsSheet(
             summary = summary,
-            branchOverviews = branchOverviews,
             onDismiss = { showTodayStats = false },
         )
     }
@@ -162,224 +161,141 @@ private fun DashboardHeader() {
 @Composable
 private fun TodayStatsSheet(
     summary: DashboardSummary,
-    branchOverviews: List<BranchOverview>,
     onDismiss: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val averageOrderCents =
+        if (summary.salesTodayCount > 0) summary.salesTodayCents / summary.salesTodayCount else 0L
+    val topProduct = summary.topSellers.firstOrNull()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = colors.surface,
     ) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .fillMaxHeight(0.5f)
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column {
                 Text(
                     text = "Today's stats",
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = colors.onSurface,
                 )
                 Text(
                     text = todayLabel(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
                 )
             }
 
-            SheetSalesCard(summary = summary, branchOverviews = branchOverviews)
-
-            if (summary.pendingPayments > 0) {
-                PendingPaymentsCard(count = summary.pendingPayments)
-            }
-
-            BranchBreakdownCard(branches = branchOverviews)
-
-            TopProductsList(topSellers = summary.topSellers)
-        }
-    }
-}
-
-@Composable
-private fun SheetSalesCard(
-    summary: DashboardSummary,
-    branchOverviews: List<BranchOverview>,
-) {
-    val colors = MaterialTheme.colorScheme
-    val branchesSelling = branchOverviews.count { it.stats.todaySalesCents > 0 }
-    val averageOrderCents =
-        if (summary.salesTodayCount > 0) summary.salesTodayCents / summary.salesTodayCount else 0L
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.primary),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-    ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Row(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = colors.primary),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
-                Text(
-                    text = "Sales today",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = colors.onPrimary.copy(alpha = 0.85f),
-                )
-                Pill(
-                    text = "${summary.salesTodayCount} orders",
-                    containerColor = colors.onPrimary.copy(alpha = 0.18f),
-                    contentColor = colors.onPrimary,
-                )
+                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text(
+                        text = "Full amount",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onPrimary.copy(alpha = 0.85f),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = formatKes(summary.salesTodayCents),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black),
+                        color = colors.onPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = formatKes(summary.salesTodayCents),
-                style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Black),
-                color = colors.onPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SheetStat(
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SheetTile(
                     label = "Average order",
                     value = formatKes(averageOrderCents),
                     modifier = Modifier.weight(1f),
                 )
-                SheetStat(
-                    label = "Branches selling",
-                    value = branchesSelling.toString(),
+                SheetTile(
+                    label = "Orders",
+                    value = summary.salesTodayCount.toString(),
                     modifier = Modifier.weight(1f),
                 )
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text(
+                        text = "Top product",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = topProduct?.name ?: "No sales recorded yet today",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (topProduct != null) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "${topProduct.quantitySold} sold",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SheetStat(
+private fun SheetTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
 
-    Column(
-        modifier =
-            modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.onPrimary.copy(alpha = 0.12f))
-                .padding(14.dp),
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-            color = colors.onPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onPrimary.copy(alpha = 0.8f),
-        )
-    }
-}
-
-@Composable
-private fun BranchBreakdownCard(branches: List<BranchOverview>) {
-    val colors = MaterialTheme.colorScheme
-    val selling =
-        branches
-            .filter { it.stats.todaySalesCents > 0 }
-            .sortedByDescending { it.stats.todaySalesCents }
-
-    if (selling.isEmpty()) return
-
-    val maxSale = selling.maxOfOrNull { it.stats.todaySalesCents.toFloat() }?.coerceAtLeast(1f) ?: 1f
-
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = CardShape,
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
             Text(
-                text = "By branch",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = colors.onSurface,
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-
-            selling.forEachIndexed { index, overview ->
-                Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = overview.branch.name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = colors.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text =
-                                    if (overview.stats.salesCount == 1) {
-                                        "1 order"
-                                    } else {
-                                        "${overview.stats.salesCount} orders"
-                                    },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            text = formatKes(overview.stats.todaySalesCents),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Black),
-                            color = colors.onSurface,
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(colors.surfaceContainerHigh),
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth(
-                                        fraction = (overview.stats.todaySalesCents.toFloat() / maxSale).coerceIn(0.04f, 1f),
-                                    )
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(if (index == 0) colors.primary else colors.primary.copy(alpha = 0.45f)),
-                        )
-                    }
-                }
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
