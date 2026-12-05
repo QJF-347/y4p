@@ -25,6 +25,7 @@ import com.sixteenhalves.orangeadmin.components.shared.ErrorScreen
 import com.sixteenhalves.orangeadmin.components.shared.LoadingSpinner
 import com.sixteenhalves.orangeadmin.domain.ApplicationState
 import com.sixteenhalves.orangeadmin.domain.EventManager
+import com.sixteenhalves.orangeadmin.nav.AuthRoutes.AuthLandingRoute.authGraph
 import com.sixteenhalves.orangeadmin.viewmodels.AuthViewModel
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
@@ -38,12 +39,18 @@ fun AppNav(
     val authState by authViewModel.authApplicationState.collectAsStateWithLifecycle()
     
     val unifiedState = remember(appState, authState) {
-        if (authState is ApplicationState.Authenticated) {
-            authState
-        } else if (authState is ApplicationState.Loading || authState is ApplicationState.Error) {
-            authState
-        } else {
-            appState
+        when (authState) {
+            is ApplicationState.Authenticated -> {
+                authState
+            }
+
+            is ApplicationState.Loading, is ApplicationState.Error -> {
+                authState
+            }
+
+            else -> {
+                appState
+            }
         }
     }
     
@@ -58,9 +65,6 @@ fun AppNav(
 
     LaunchedEffect(unifiedState is ApplicationState.Authenticated) {
         if (unifiedState is ApplicationState.Authenticated) {
-            // Reload the account here too: when the app reaches this state from a
-            // login, MainViewModel.init already ran without a session, leaving
-            // isOwner false until the process restarts.
             mainViewModel.refreshUser()
             mainViewModel.refreshAll()
         }
@@ -74,11 +78,6 @@ fun AppNav(
                         message = event.message,
                         duration = SnackbarDuration.Long,
                     )
-                }
-                is EventManager.AppEvent.NavigateToEdit -> {
-                    if (backStack.lastOrNull() != AuthRoutes.EditInformation) {
-                        backStack.add(AuthRoutes.EditInformation)
-                    }
                 }
             }
         }
