@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "orangeadmin-v*.*.*"
+  workflow_dispatch:
 
 jobs:
   build-and-upload:
@@ -18,11 +19,11 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: "zulu"
-          java-version: "17"
+          java-version: "21"
           cache: "gradle"
           cache-dependency-path: |
             orangeadmin/gradle/libs.versions.toml
