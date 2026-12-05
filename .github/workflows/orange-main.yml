@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "orangemain-v*.*.*"
+  workflow_dispatch:
 
 jobs:
   build:
@@ -35,11 +36,11 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: "zulu"
-          java-version: "17"
+          java-version: "21"
           cache: "gradle"
           cache-dependency-path: |
             orangemain/gradle/libs.versions.toml
@@ -52,7 +53,7 @@ jobs:
       - name: Package Linux AppImage
         if: matrix.is_linux
         run: |
-          tar -C desktopApp/build/compose/binaries/main/appImage \
+          tar -C desktopApp/build/compose/binaries/main/app \
             -czf desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz .
 
       - name: Upload Build Artifacts
