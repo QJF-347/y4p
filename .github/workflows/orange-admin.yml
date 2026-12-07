@@ -30,8 +30,17 @@ jobs:
             orangeadmin/gradle/wrapper/gradle-wrapper.properties
             orangeadmin/**/*.gradle*
 
-      - name: Build Android APK
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.OA_KEYSTORE_BASE64 }}" | base64 --decode > app/release.keystore
+
+      - name: Build Signed Android APK
         run: ./gradlew :app:assembleRelease
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/app/release.keystore
+          KEY_ALIAS: ${{ secrets.OA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.OA_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.OA_STORE_PASSWORD }}
 
       - name: Create GitHub Release
         env:

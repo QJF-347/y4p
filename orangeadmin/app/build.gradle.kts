@@ -18,6 +18,7 @@ android {
     defaultConfig {
         applicationId = "com.sixteenhalves.orangeadmin"
         minSdk = 24
+        //noinspection OldTargetApi
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -25,10 +26,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val keyStorePath = System.getenv("KEYSTORE_FILE")
+            if (!keyStorePath.isNullOrEmpty() && File(keyStorePath).exists()) {
+                storeFile = File(keyStorePath)
+                storePassword = System.getenv("STORE_PASSWORD")
+                keyPassword = System.getenv("KEY_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+            }
+        }
+    }
+
     buildTypes {
         release {
             optimization {
                 enable = true
+            }
+            val releaseSigning = signingConfigs.getByName("release")
+            if (releaseSigning.storeFile != null) {
+                signingConfig = releaseSigning
             }
         }
     }

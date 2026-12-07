@@ -47,8 +47,18 @@ jobs:
             orangemain/gradle/wrapper/gradle-wrapper.properties
             orangemain/**/*.gradle*
 
+      - name: Decode Android Keystore
+        if: matrix.is_linux
+        run: |
+          echo "${{ secrets.OM_KEYSTORE_BASE64 }}" | base64 --decode > androidApp/release.keystore
+
       - name: Build Native Artifacts
         run: ./gradlew ${{ matrix.task }}
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/androidApp/release.keystore
+          KEY_ALIAS: ${{ secrets.OM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.OM_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.OM_STORE_PASSWORD }}
 
       - name: Package Linux AppImage
         if: matrix.is_linux

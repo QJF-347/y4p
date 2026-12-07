@@ -17,3 +17,7 @@ node_modules/
 /*.xml
 *.docx
 *.pdf
+
+# ignore compiled releases
+orangeadmin/app/release/*
+orangemain/androidApp/release/*

@@ -13,9 +13,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,30 +37,32 @@ fun AppNav(
 ) {
     val appState by mainViewModel.mainApplicationState.collectAsStateWithLifecycle()
     val authState by authViewModel.authApplicationState.collectAsStateWithLifecycle()
-    
-    val unifiedState = remember(appState, authState) {
-        when (authState) {
-            is ApplicationState.Authenticated -> {
-                authState
-            }
 
-            is ApplicationState.Loading, is ApplicationState.Error -> {
-                authState
-            }
+    val unifiedState =
+        remember(appState, authState) {
+            when (authState) {
+                is ApplicationState.Authenticated -> {
+                    authState
+                }
 
-            else -> {
-                appState
+                is ApplicationState.Loading, is ApplicationState.Error -> {
+                    authState
+                }
+
+                else -> {
+                    appState
+                }
             }
         }
-    }
-    
-    val backStack = remember(unifiedState is ApplicationState.Authenticated) {
-        if (unifiedState is ApplicationState.Authenticated) {
-            mutableStateListOf<AppRoute>(MainRoutes.HomeRoute)
-        } else {
-            mutableStateListOf<AppRoute>(AuthRoutes.AuthLandingRoute)
+
+    val backStack =
+        remember(unifiedState is ApplicationState.Authenticated) {
+            if (unifiedState is ApplicationState.Authenticated) {
+                mutableStateListOf<AppRoute>(MainRoutes.HomeRoute)
+            } else {
+                mutableStateListOf<AppRoute>(AuthRoutes.AuthLandingRoute)
+            }
         }
-    }
     val snackbarHostState = mainViewModel.snackbarHostState
 
     LaunchedEffect(unifiedState is ApplicationState.Authenticated) {
@@ -87,17 +89,19 @@ fun AppNav(
         is ApplicationState.Loading -> {
             LoadingSpinner()
         }
+
         is ApplicationState.Error -> {
             ErrorScreen(
                 message = unifiedState.message,
-                onRetry = { authViewModel.resetState() }
+                onRetry = { authViewModel.resetState() },
             )
         }
+
         else -> {
             // Do nothing
         }
     }
-    
+
     if (unifiedState !is ApplicationState.Loading && unifiedState !is ApplicationState.Error) {
         NavDisplay(
             modifier = modifier,
@@ -111,52 +115,52 @@ fun AppNav(
                     }
                 },
             transitionSpec = {
-            (
-                slideInHorizontally(
-                    initialOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
-                    animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing),
-                ) + fadeIn(animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing))
-            ) togetherWith (
-                slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> (-fullWidth * 0.10f).toInt() },
-                    animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
-                ) + fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing))
-            )
-        },
-        popTransitionSpec = {
-            (
-                slideInHorizontally(
-                    initialOffsetX = { fullWidth -> (-fullWidth * 0.10f).toInt() },
-                    animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing),
-                ) + fadeIn(animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing))
-            ) togetherWith (
-                slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
-                    animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
-                ) + fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing))
-            )
-        },
-        predictivePopTransitionSpec = { _ ->
-            (
-                slideInHorizontally(
-                    initialOffsetX = { fullWidth -> (-fullWidth * 0.10f).toInt() },
-                    animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing),
-                ) + fadeIn(animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing)) +
-                    scaleIn(
-                        initialScale = 0.95f,
+                (
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
                         animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing),
-                    )
-            ) togetherWith (
-                slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
-                    animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
-                ) + fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing)) +
-                    scaleOut(
-                        targetScale = 0.92f,
+                    ) + fadeIn(animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing))
+                ) togetherWith (
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> (-fullWidth * 0.10f).toInt() },
                         animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
-                    )
-            )
-        },
-    )
+                    ) + fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing))
+                )
+            },
+            popTransitionSpec = {
+                (
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> (-fullWidth * 0.10f).toInt() },
+                        animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing),
+                    ) + fadeIn(animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing))
+                ) togetherWith (
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
+                        animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
+                    ) + fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing))
+                )
+            },
+            predictivePopTransitionSpec = { _ ->
+                (
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> (-fullWidth * 0.10f).toInt() },
+                        animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing),
+                    ) + fadeIn(animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing)) +
+                        scaleIn(
+                            initialScale = 0.95f,
+                            animationSpec = tween(durationMillis = 280, easing = LinearOutSlowInEasing),
+                        )
+                ) togetherWith (
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
+                        animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
+                    ) + fadeOut(animationSpec = tween(durationMillis = 180, easing = FastOutLinearInEasing)) +
+                        scaleOut(
+                            targetScale = 0.92f,
+                            animationSpec = tween(durationMillis = 280, easing = FastOutLinearInEasing),
+                        )
+                )
+            },
+        )
     }
 }
