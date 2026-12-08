@@ -30,23 +30,29 @@ jobs:
             orangeadmin/gradle/wrapper/gradle-wrapper.properties
             orangeadmin/**/*.gradle*
 
-      - name: Decode Keystore
-        run: |
-          echo "${{ secrets.OA_KEYSTORE_BASE64 }}" | base64 --decode > app/release.keystore
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
 
-      - name: Build Signed Android APK
-        run: ./gradlew :app:assembleRelease
+      - name: Build Unsigned Release APK
+        run: ./gradlew assembleRelease
+
+      - name: Sign Application APK
+        uses: r0adkll/sign-android-release@v1
+        id: sign_app
+        with:
+          releaseDirectory: app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.OA_KEYSTORE }}
+          alias: ${{ secrets.OA_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.OA_STORE_PASSWORD }}
+          keyPassword: ${{ secrets.OA_KEY_PASSWORD }}
         env:
-          KEYSTORE_FILE: ${{ github.workspace }}/app/release.keystore
-          KEY_ALIAS: ${{ secrets.OA_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.OA_KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.OA_STORE_PASSWORD }}
+          BUILD_TOOLS_VERSION: "34.0.0"
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${{ github.ref_name }}" \
-            --title "Orange Admin Mobile App ${{ github.ref_name }}" \
+            --title "Admin Mobile Application ${{ github.ref_name }}" \
             --generate-notes \
-            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/release/*-signed.apk
