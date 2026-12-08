@@ -10,6 +10,9 @@
 
 # Backend dependencies and build artifacts
 node_modules/
+./backend/node_modules/
+./adminportal-react/node_modules/
+./adminportal-react/dist/
 /backend/dist/
 *.tsbuildinfo
 
