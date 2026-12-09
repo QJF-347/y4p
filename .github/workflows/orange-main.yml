@@ -69,8 +69,8 @@ jobs:
       - name: Package Linux AppImage
         if: matrix.is_linux
         run: |
-          tar -C orangemain/desktopApp/build/compose/binaries/main/app \
-            -czf orangemain/desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz .
+          tar -C desktopApp/build/compose/binaries/main/app \
+            -czf desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz .
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
