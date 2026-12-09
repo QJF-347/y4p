@@ -40,7 +40,7 @@ jobs:
         uses: r0adkll/sign-android-release@v1
         id: sign_app
         with:
-          releaseDirectory: app/build/outputs/apk/release
+          releaseDirectory: orangeadmin/app/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.OA_KEYSTORE }}
           alias: ${{ secrets.OA_KEY_ALIAS }}
           keyStorePassword: ${{ secrets.OA_STORE_PASSWORD }}
@@ -55,4 +55,4 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             --title "Admin Mobile Application ${{ github.ref_name }}" \
             --generate-notes \
-            app/build/outputs/apk/release/*-signed.apk
+            orangeadmin/app/build/outputs/apk/release/*-signed.apk

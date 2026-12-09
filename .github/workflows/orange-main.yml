@@ -16,16 +16,16 @@ jobs:
             task: ":desktopApp:packageAppImage :androidApp:assembleRelease"
             is_linux: true
             artifact_path: |
-              desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz
-              androidApp/build/outputs/apk/release/*-signed.apk
+              orangemain/desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz
+              orangemain/androidApp/build/outputs/apk/release/*-signed.apk
           - os: windows-latest
             task: ":desktopApp:packageMsi"
             is_linux: false
-            artifact_path: desktopApp/build/compose/binaries/main/msi/*.msi
+            artifact_path: orangemain/desktopApp/build/compose/binaries/main/msi/*.msi
           - os: macos-latest
             task: ":desktopApp:packageDmg"
             is_linux: false
-            artifact_path: desktopApp/build/compose/binaries/main/dmg/*.dmg
+            artifact_path: orangemain/desktopApp/build/compose/binaries/main/dmg/*.dmg
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -58,7 +58,7 @@ jobs:
         uses: r0adkll/sign-android-release@v1
         id: sign_app
         with:
-          releaseDirectory: androidApp/build/outputs/apk/release
+          releaseDirectory: orangemain/androidApp/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.OM_KEYSTORE }}
           alias: ${{ secrets.OM_KEY_ALIAS }}
           keyStorePassword: ${{ secrets.OM_STORE_PASSWORD }}
@@ -69,8 +69,8 @@ jobs:
       - name: Package Linux AppImage
         if: matrix.is_linux
         run: |
-          tar -C desktopApp/build/compose/binaries/main/app \
-            -czf desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz .
+          tar -C orangemain/desktopApp/build/compose/binaries/main/app \
+            -czf orangemain/desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz .
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
