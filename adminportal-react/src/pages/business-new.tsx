@@ -9,19 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createBusiness, errorMessage, uploadLogo } from "@/lib/api";
-import {
-  BRANCH_CODE_PATTERN,
-  MIN_PASSWORD_LENGTH,
-  normalizeBranchCode,
-} from "@/lib/businesses";
+import { MIN_PASSWORD_LENGTH } from "@/lib/businesses";
 import { navigate } from "@/lib/router";
 
 type FormState = {
   name: string;
-  code: string;
-  location: string;
-  ownerName: string;
-  ownerEmail: string;
+  description: string;
+  email: string;
   password: string;
 };
 
@@ -29,10 +23,8 @@ type FormErrors = Partial<Record<keyof FormState | "logo", string>>;
 
 const emptyForm: FormState = {
   name: "",
-  code: "",
-  location: "",
-  ownerName: "",
-  ownerEmail: "",
+  description: "",
+  email: "",
   password: "",
 };
 
@@ -54,14 +46,9 @@ export function NewBusinessPage() {
   function validate(): FormErrors {
     const next: FormErrors = {};
     if (!form.name.trim()) next.name = "Business name is required.";
-    if (!form.code.trim()) next.code = "A branch code is required.";
-    else if (!BRANCH_CODE_PATTERN.test(form.code)) {
-      next.code = "2–12 characters, A–Z, 0–9 or hyphen.";
-    }
-    if (!form.ownerName.trim()) next.ownerName = "Owner name is required.";
-    if (!form.ownerEmail.trim()) next.ownerEmail = "Login email is required.";
-    else if (!EMAIL_PATTERN.test(form.ownerEmail.trim())) {
-      next.ownerEmail = "Enter a valid email address.";
+    if (!form.email.trim()) next.email = "Owner email is required.";
+    else if (!EMAIL_PATTERN.test(form.email.trim())) {
+      next.email = "Enter a valid email address.";
     }
     if (!form.password) next.password = "A password is required.";
     else if (form.password.length < MIN_PASSWORD_LENGTH) {
@@ -87,14 +74,12 @@ export function NewBusinessPage() {
         setStatus("Uploading logo…");
         logoUrl = await uploadLogo(logo.file);
       }
-      setStatus("Creating business and owner account…");
+      setStatus("Creating business…");
       await createBusiness({
         name: form.name.trim(),
-        code: form.code.trim(),
-        location: form.location.trim(),
+        description: form.description.trim(),
         logoUrl,
-        ownerName: form.ownerName.trim(),
-        ownerEmail: form.ownerEmail.trim().toLowerCase(),
+        email: form.email.trim().toLowerCase(),
         password: form.password,
       });
       navigate("/");
@@ -119,7 +104,8 @@ export function NewBusinessPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">New business</h1>
           <p className="text-sm text-muted-foreground">
-            Creates a branch and the OWNER account that signs in to its POS.
+            Creates a business and the owner account that signs in to orangemain and
+            orangeadmin.
           </p>
         </div>
       </div>
@@ -162,104 +148,61 @@ export function NewBusinessPage() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="business-code">Branch code</Label>
-                <Input
-                  id="business-code"
-                  placeholder="NBO-CBD-01"
-                  value={form.code}
-                  onChange={(event) => update("code", normalizeBranchCode(event.target.value))}
-                  aria-invalid={Boolean(errors.code)}
+                <Label htmlFor="business-description">Description</Label>
+                <Textarea
+                  id="business-description"
+                  placeholder="Ground floor, Kilimani Square, Nairobi"
+                  rows={3}
+                  value={form.description}
+                  onChange={(event) => update("description", event.target.value)}
                   disabled={saving}
-                  className="font-mono uppercase"
                 />
-                {errors.code ? (
-                  <p className="text-sm text-destructive">{errors.code}</p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Immutable once created; used in receipt numbers.
-                  </p>
-                )}
               </div>
             </div>
           </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="business-location">Location or description</Label>
-            <Textarea
-              id="business-location"
-              placeholder="Ground floor, Kilimani Square, Nairobi"
-              rows={3}
-              value={form.location}
-              onChange={(event) => update("location", event.target.value)}
-              disabled={saving}
-            />
-          </div>
-
-          {logo ? (
-            <p className="text-xs text-muted-foreground">
-              The logo is uploaded through <code>/media</code> and sent as{" "}
-              <code>logo_url</code>; it is shown once the API stores that field on branches.
-            </p>
-          ) : null}
         </Card>
 
         <Card className="gap-5 p-6">
           <div className="flex flex-col gap-1">
             <h2 className="text-sm font-semibold">Owner login</h2>
             <p className="text-xs text-muted-foreground">
-              The API hashes the password with Argon2id; it is never stored in the browser.
+              These credentials are used to sign in to the owner&apos;s applications. The
+              password is hashed by the API and never stored in the browser.
             </p>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="owner-name">Owner name</Label>
-              <Input
-                id="owner-name"
-                placeholder="Wanjiku Mwangi"
-                value={form.ownerName}
-                onChange={(event) => update("ownerName", event.target.value)}
-                aria-invalid={Boolean(errors.ownerName)}
-                disabled={saving}
-              />
-              {errors.ownerName ? (
-                <p className="text-sm text-destructive">{errors.ownerName}</p>
-              ) : null}
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="owner-email">Login email</Label>
+              <Label htmlFor="owner-email">Email</Label>
               <Input
                 id="owner-email"
                 type="email"
                 autoComplete="off"
                 placeholder="owner@example.co.ke"
-                value={form.ownerEmail}
-                onChange={(event) => update("ownerEmail", event.target.value)}
-                aria-invalid={Boolean(errors.ownerEmail)}
+                value={form.email}
+                onChange={(event) => update("email", event.target.value)}
+                aria-invalid={Boolean(errors.email)}
                 disabled={saving}
               />
-              {errors.ownerEmail ? (
-                <p className="text-sm text-destructive">{errors.ownerEmail}</p>
+              {errors.email ? <p className="text-sm text-destructive">{errors.email}</p> : null}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="owner-password">Password</Label>
+              <Input
+                id="owner-password"
+                type="password"
+                autoComplete="new-password"
+                placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                value={form.password}
+                onChange={(event) => update("password", event.target.value)}
+                aria-invalid={Boolean(errors.password)}
+                disabled={saving}
+              />
+              {errors.password ? (
+                <p className="text-sm text-destructive">{errors.password}</p>
               ) : null}
             </div>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:max-w-xs">
-            <Label htmlFor="owner-password">Password</Label>
-            <Input
-              id="owner-password"
-              type="password"
-              autoComplete="new-password"
-              placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-              value={form.password}
-              onChange={(event) => update("password", event.target.value)}
-              aria-invalid={Boolean(errors.password)}
-              disabled={saving}
-            />
-            {errors.password ? (
-              <p className="text-sm text-destructive">{errors.password}</p>
-            ) : null}
           </div>
         </Card>
 

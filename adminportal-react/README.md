@@ -1,8 +1,12 @@
 # Orange Admin portal
 
-Admin portal for registering and managing businesses, built with Bun, React 19,
-Tailwind CSS v4 and shadcn-style components. It talks to the Fastify backend in
-`backend/` following `API_CONTRACT.md`.
+Admin portal for registering and managing client businesses, built with Bun,
+React 19, Tailwind CSS v4 and shadcn-style components. It talks to the Fastify
+backend in `backend/` following `API_CONTRACT.md`.
+
+Developers use it to create a business (name, description, logo, owner email and
+password) and then hand the owner their credentials for orangemain and
+orangeadmin. Branches are not created from the portal.
 
 ## Running
 
@@ -35,9 +39,9 @@ names that are not already in the source.
 | Route | Screen |
 |---|---|
 | `/login` | Sign in with an OWNER account (`POST /auth/login`). |
-| `/` | Businesses list, dashboard stats, search, delete. |
-| `/businesses/new` | Full-screen create form (branch + owner login + logo). |
-| `/businesses/:id/edit` | Edit name, location and active flag. |
+| `/` | Dashboard: registered businesses, search, edit and delete. |
+| `/businesses/new` | Create a business (details + logo + owner login). |
+| `/businesses/:id/edit` | Edit name, description and logo. |
 
 Routing is a small `history`-based router in `src/lib/router.ts`; the Bun server
 serves `index.html` for every path, so deep links and reloads work.
@@ -49,36 +53,27 @@ the bearer token and, on a `401`, rotates the refresh token once before retrying
 A stored session is re-validated with `GET /auth/me` on startup and dropped only
 if the API answers `401`.
 
-A **business** is a branch plus the OWNER account that signs in to its POS, so
-creating one is two API calls:
+A **business** is registered and managed through `/businesses`; it owns zero or
+more branches (created by the owner in orangemain) and the OWNER account that
+signs in to them.
 
 | Form field | API |
 |---|---|
-| Business name | `branch.name` |
-| Branch code | `branch.code` — immutable after creation, `^[A-Z0-9-]{2,12}$` |
-| Location or description | `branch.location` |
-| Active flag (edit only) | `branch.is_active` |
-| Owner name / email / password | `POST /auth/users` (`role: OWNER`, `branch_ids: [new branch]`) |
-| Logo | `POST /media`, sent as `branch.logo_url` |
-| Delete | `DELETE /branches/{id}` (soft delete; `409` while devices or pending payments exist) |
-| Stats strip | `GET /dashboard/summary` |
+| Business name | `business.name` |
+| Description | `business.description` |
+| Logo | `POST /media`, sent as `business.logo_url` |
+| Owner email / password | `email` + `password` on `POST /businesses` (the API creates the OWNER account) |
+| List | `GET /businesses` (`{ data: Business[] }`) |
+| Edit | `PATCH /businesses/{id}` (`name`, `description`, `logo_url`) |
+| Delete | `DELETE /businesses/{id}` — removes the business and every related branch |
 
-`POST /branches`, `PATCH /branches/{id}` and `POST /auth/users` require the OWNER
-role; listing works for MANAGERs scoped to their branches.
-
-If the owner account cannot be created (for example the email is already taken),
-the newly created branch is deleted again so no unreachable business is left
-behind.
+`POST`, `PATCH` and `DELETE` on `/businesses` require the OWNER role; listing works
+for MANAGERs scoped to their businesses.
 
 ### Known gaps in the current API
 
-- `branch` has no logo column in `DATA_CONTRACT.md` v1. The form uploads the file
-  through `/media` and sends `logo_url`; today `POST /branches` strips the unknown
-  key, so cards fall back to initials until the field is added.
 - There is no user-update endpoint, so an existing business's owner credentials
-  cannot be edited — only its name, location and active flag.
-- The portal no longer has price/currency/title fields: `branch` has nowhere to
-  store them. If pricing belongs to a business, it needs a contract change first.
+  cannot be edited — only its name, description and logo.
 
 ## Structure
 
@@ -86,9 +81,9 @@ behind.
 src/
   components/ui/        shadcn-style primitives (button, input, textarea, label, card, dialog)
   components/           app shell, router link, logo picker
-  pages/                login, businesses list, new business, edit business
+  pages/                login, businesses dashboard, new business, edit business
   lib/api.ts            typed API client, session store and auth flows
   lib/router.ts         history router (usePathname / navigate)
-  lib/businesses.ts     formatting and branch-code helpers
+  lib/businesses.ts     date and initials helpers
   index.ts              Bun server: /api/* proxy + SPA fallback
 ```

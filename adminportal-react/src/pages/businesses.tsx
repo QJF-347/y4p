@@ -2,17 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
   CalendarPlus,
-  CircleDollarSign,
+  GitBranch,
   ImageIcon,
   Mail,
-  MapPin,
   Pencil,
   Plus,
   RefreshCw,
   Search,
   Trash2,
   TriangleAlert,
-  Wallet,
 } from "lucide-react";
 
 import { Link } from "@/components/link";
@@ -27,25 +25,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  dashboardSummary,
-  deleteBranch,
-  errorMessage,
-  listBranches,
-  type Branch,
-  type DashboardSummary,
-} from "@/lib/api";
-import { formatDate, formatKes, initials } from "@/lib/businesses";
+import { deleteBusiness, errorMessage, listBusinesses, type Business } from "@/lib/api";
+import { formatDate, initials } from "@/lib/businesses";
 import { navigate } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
 export function BusinessesPage() {
-  const [branches, setBranches] = useState<Branch[]>([]);
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [deleting, setDeleting] = useState<Branch | null>(null);
+  const [deleting, setDeleting] = useState<Business | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -53,13 +43,10 @@ export function BusinessesPage() {
     setLoading(true);
     setError(null);
     try {
-      const [list, stats] = await Promise.all([listBranches(), dashboardSummary()]);
-      setBranches(list);
-      setSummary(stats);
+      setBusinesses(await listBusinesses());
     } catch (err) {
       setError(errorMessage(err));
-      setBranches([]);
-      setSummary(null);
+      setBusinesses([]);
     } finally {
       setLoading(false);
     }
@@ -71,21 +58,21 @@ export function BusinessesPage() {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return branches;
-    return branches.filter(
-      (branch) =>
-        branch.name.toLowerCase().includes(needle) ||
-        branch.code.toLowerCase().includes(needle) ||
-        (branch.location ?? "").toLowerCase().includes(needle),
+    if (!needle) return businesses;
+    return businesses.filter(
+      (business) =>
+        business.name.toLowerCase().includes(needle) ||
+        business.email.toLowerCase().includes(needle) ||
+        (business.description ?? "").toLowerCase().includes(needle),
     );
-  }, [branches, query]);
+  }, [businesses, query]);
 
   async function confirmDelete() {
     if (!deleting) return;
     setBusy(true);
     setDeleteError(null);
     try {
-      await deleteBranch(deleting.id);
+      await deleteBusiness(deleting.id);
       setDeleting(null);
       await load();
     } catch (err) {
@@ -102,8 +89,8 @@ export function BusinessesPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Businesses</h1>
           <p className="text-sm text-muted-foreground">
             {loading
-              ? "Loading branches…"
-              : `${branches.length} business${branches.length === 1 ? "" : "es"} registered.`}
+              ? "Loading businesses…"
+              : `${businesses.length} business${businesses.length === 1 ? "" : "es"} registered.`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -117,8 +104,6 @@ export function BusinessesPage() {
           </Button>
         </div>
       </div>
-
-      <StatsGrid summary={summary} />
 
       {error ? (
         <Card className="flex-row items-start gap-3 border-destructive/30 bg-destructive/5 p-5">
@@ -138,7 +123,7 @@ export function BusinessesPage() {
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search name, code or location…"
+          placeholder="Search name, email or description…"
           className="pl-9"
           aria-label="Search businesses"
         />
@@ -152,18 +137,18 @@ export function BusinessesPage() {
         </div>
       ) : filtered.length === 0 ? (
         <EmptyState
-          hasBusinesses={branches.length > 0}
+          hasBusinesses={businesses.length > 0}
           onClearSearch={() => setQuery("")}
         />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((branch) => (
+          {filtered.map((business) => (
             <BusinessCard
-              key={branch.id}
-              branch={branch}
+              key={business.id}
+              business={business}
               onDelete={() => {
                 setDeleteError(null);
-                setDeleting(branch);
+                setDeleting(business);
               }}
             />
           ))}
@@ -181,7 +166,7 @@ export function BusinessesPage() {
             <DialogTitle>Delete business</DialogTitle>
             <DialogDescription>
               {deleting
-                ? `"${deleting.name}" (${deleting.code}) will be soft-deleted. Devices and pending payments must be cleared first.`
+                ? `"${deleting.name}" and every branch that belongs to it will be deleted. The owner will no longer be able to sign in to orangemain or orangeadmin.`
                 : ""}
             </DialogDescription>
           </DialogHeader>
@@ -205,63 +190,15 @@ export function BusinessesPage() {
   );
 }
 
-function StatsGrid({ summary }: { summary: DashboardSummary | null }) {
-  const items = [
-    {
-      label: "Registered businesses",
-      value: summary ? String(summary.branches_count) : "—",
-      hint: summary ? `${summary.active_devices} live device${summary.active_devices === 1 ? "" : "s"}` : "Loading",
-      icon: Building2,
-    },
-    {
-      label: "Sales today",
-      value: summary ? formatKes(summary.sales_today_cents) : "—",
-      hint: summary
-        ? `${summary.sales_today_count} paid sale${summary.sales_today_count === 1 ? "" : "s"}`
-        : "Loading",
-      icon: CircleDollarSign,
-    },
-    {
-      label: "Pending payments",
-      value: summary ? String(summary.pending_payments) : "—",
-      hint: "Awaiting M-Pesa",
-      icon: Wallet,
-    },
-    {
-      label: "Low stock items",
-      value: summary ? String(summary.low_stock_items) : "—",
-      hint: "At or below 5 units",
-      icon: TriangleAlert,
-    },
-  ];
-
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {items.map(({ label, value, hint, icon: Icon }) => (
-        <Card key={label} className="gap-1.5 p-5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <Icon className="size-4 shrink-0 text-muted-foreground" />
-          </div>
-          <p className="truncate text-2xl font-semibold tracking-tight" title={value}>
-            {value}
-          </p>
-          <p className="truncate text-xs text-muted-foreground">{hint}</p>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-function BusinessLogo({ branch }: { branch: Branch }) {
-  const logo = branch.logo_url ?? null;
+function BusinessLogo({ business }: { business: Business }) {
+  const logo = business.logo_url ?? null;
   return (
     <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
       {logo ? (
-        <img src={logo} alt={`${branch.name} logo`} className="size-full object-contain p-1" />
-      ) : initials(branch.name) ? (
+        <img src={logo} alt={`${business.name} logo`} className="size-full object-contain p-1" />
+      ) : initials(business.name) ? (
         <span className="text-sm font-semibold text-muted-foreground">
-          {initials(branch.name)}
+          {initials(business.name)}
         </span>
       ) : (
         <ImageIcon className="size-4 text-muted-foreground" />
@@ -270,50 +207,44 @@ function BusinessLogo({ branch }: { branch: Branch }) {
   );
 }
 
-function BusinessCard({ branch, onDelete }: { branch: Branch; onDelete: () => void }) {
+function BusinessCard({ business, onDelete }: { business: Business; onDelete: () => void }) {
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex items-start gap-3">
-        <BusinessLogo branch={branch} />
+        <BusinessLogo business={business} />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate leading-tight font-semibold" title={branch.name}>
-            {branch.name}
+          <h2 className="truncate leading-tight font-semibold" title={business.name}>
+            {business.name}
           </h2>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <code className="truncate font-mono">{branch.code}</code>
+            <Mail className="size-3 shrink-0" />
+            <span className="truncate" title={business.email}>
+              {business.email}
+            </span>
           </p>
-          {branch.location ? (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <MapPin className="size-3 shrink-0" />
-              <span className="truncate">{branch.location}</span>
-            </p>
-          ) : (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Mail className="size-3 shrink-0" />
-              <span className="truncate">No location set</span>
-            </p>
-          )}
         </div>
-        <span
-          className={cn(
-            "shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold",
-            branch.is_active
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-              : "bg-background text-muted-foreground",
-          )}
-        >
-          {branch.is_active ? "Active" : "Paused"}
-        </span>
       </div>
 
+      <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">
+        {business.description?.trim() ? business.description : "No description set."}
+      </p>
+
       <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <CalendarPlus className="size-3" />
-          Added {formatDate(branch.created_at)}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <CalendarPlus className="size-3" />
+            Added {formatDate(business.created_at)}
+          </span>
+          {typeof business.branches_count === "number" ? (
+            <span className="flex items-center gap-1.5">
+              <GitBranch className="size-3" />
+              {business.branches_count} branch{business.branches_count === 1 ? "" : "es"}
+            </span>
+          ) : null}
         </span>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="sm" asChild>
-            <Link to={`/businesses/${branch.id}/edit`}>
+            <Link to={`/businesses/${business.id}/edit`}>
               <Pencil />
               Edit
             </Link>
@@ -344,7 +275,7 @@ function EmptyState({
         <p className="font-medium">{hasBusinesses ? "No matching businesses" : "No businesses yet"}</p>
         <p className="text-sm text-muted-foreground">
           {hasBusinesses
-            ? "Try a different name, code or location."
+            ? "Try a different name, email or description."
             : "Register your first business with its owner login."}
         </p>
       </div>

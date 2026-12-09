@@ -16,38 +16,35 @@ export type Session = {
   user: SessionUser;
 };
 
-/** Branch wire shape — DATA_CONTRACT.md §2.1. */
-export type Branch = {
+/**
+ * Business wire shape. A business owns zero or more branches and the owner
+ * account that signs in to them; `branches_count` is read when present.
+ */
+export type Business = {
   id: string;
   name: string;
-  code: string;
-  location: string | null;
-  is_active: boolean;
+  description: string | null;
+  logo_url: string | null;
+  /** Login email of the business owner. */
+  email: string;
+  branches_count?: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
-  /** Not in DATA_CONTRACT v1 yet; sent on create and read when the API returns it. */
-  logo_url?: string | null;
-};
-
-/** Response of `GET /dashboard/summary` — API_CONTRACT.md §2. */
-export type DashboardSummary = {
-  branches_count: number;
-  active_devices: number;
-  sales_today_cents: number;
-  sales_today_count: number;
-  pending_payments: number;
-  low_stock_items: number;
 };
 
 export type NewBusinessInput = {
   name: string;
-  code: string;
-  location: string;
+  description: string;
   logoUrl: string | null;
-  ownerName: string;
-  ownerEmail: string;
+  email: string;
   password: string;
+};
+
+export type BusinessPatch = {
+  name?: string;
+  description?: string | null;
+  logo_url?: string | null;
 };
 
 export class ApiError extends Error {
@@ -246,32 +243,26 @@ export async function logout(): Promise<void> {
   }
 }
 
-export async function listBranches(): Promise<Branch[]> {
-  const body = await call<{ data: Branch[] }>("/branches");
+export async function listBusinesses(): Promise<Business[]> {
+  const body = await call<{ data: Business[] }>("/businesses");
   return body.data;
 }
 
-export async function getBranch(id: string): Promise<Branch> {
-  return call<Branch>(`/branches/${encodeURIComponent(id)}`);
+export async function getBusiness(id: string): Promise<Business> {
+  return call<Business>(`/businesses/${encodeURIComponent(id)}`);
 }
 
-export async function updateBranch(
-  id: string,
-  patch: { name?: string; location?: string | null; is_active?: boolean },
-): Promise<Branch> {
-  return call<Branch>(`/branches/${encodeURIComponent(id)}`, {
+export async function updateBusiness(id: string, patch: BusinessPatch): Promise<Business> {
+  return call<Business>(`/businesses/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(patch),
   });
 }
 
-export async function deleteBranch(id: string): Promise<void> {
-  await call<null>(`/branches/${encodeURIComponent(id)}`, { method: "DELETE" });
-}
-
-export async function dashboardSummary(): Promise<DashboardSummary> {
-  return call<DashboardSummary>("/dashboard/summary");
+/** Deletes the business together with every branch that belongs to it. */
+export async function deleteBusiness(id: string): Promise<void> {
+  await call<null>(`/businesses/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 /** Uploads a logo through the media endpoint and returns its server path. */
@@ -283,44 +274,23 @@ export async function uploadLogo(file: File): Promise<string> {
 }
 
 /**
- * A "business" is a branch plus the OWNER account that signs in to the POS, so
- * creating one is two calls. The branch is soft-deleted again if the account
- * cannot be created, so a failure never leaves an unreachable business behind.
+ * Registers a business and its owner login in one call. The API creates the
+ * OWNER account for `email`; no branches are created from the portal.
  */
-export async function createBusiness(input: NewBusinessInput): Promise<Branch> {
+export async function createBusiness(input: NewBusinessInput): Promise<Business> {
   const payload: Record<string, unknown> = {
     name: input.name,
-    code: input.code,
-    location: input.location.trim().length > 0 ? input.location.trim() : null,
-    is_active: true,
-    created_at: new Date().toISOString(),
+    description: input.description,
+    email: input.email,
+    password: input.password,
   };
   if (input.logoUrl) payload.logo_url = input.logoUrl;
 
-  const branch = await call<Branch>("/branches", {
+  return call<Business>("/businesses", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(payload),
   });
-
-  try {
-    await call<{ user: SessionUser }>("/auth/users", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: input.ownerName,
-        email: input.ownerEmail,
-        password: input.password,
-        role: "OWNER",
-        branch_ids: [branch.id],
-      }),
-    });
-  } catch (error) {
-    await deleteBranch(branch.id).catch(() => undefined);
-    throw error;
-  }
-
-  return branch;
 }
 
 export function errorMessage(error: unknown): string {
