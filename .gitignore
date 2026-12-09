@@ -24,3 +24,23 @@ node_modules/
 # ignore compiled releases
 orangeadmin/app/release/*
 orangemain/androidApp/release/*
+
+
+# KMP gitignore
+*.hprof
+*.iml
+*.gradle
+/local.properties
+.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+local.properties
+.cxx
+local.properties
+/multiplatformLibrary/build/
+/*/build/
+**/build/
+/androidlk/build/
+/multiplatformLibrary/build/

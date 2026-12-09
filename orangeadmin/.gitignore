@@ -15,3 +15,22 @@
 local.properties
 api.md
 .kotlin
+
+# Android project .gitgnore
+.kotlin/
+local.properties
+*.log
+captures/
+.externalNativeBuild/
+.cxx/
+*.aab
+*.apk
+output-metadata.json
+*.iml
+.idea/
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+*.jks
+*.keystore
+google-services.json

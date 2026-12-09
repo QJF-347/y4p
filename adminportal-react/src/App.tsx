@@ -11,24 +11,31 @@ import { LoginPage } from "./pages/login";
 
 const EDIT_PATTERN = /^\/businesses\/([^/]+)\/edit$/;
 
+/**
+ * Session checking is paused while the admin features are being built out.
+ * Set this back to `true` to restore the login gate and startup validation.
+ */
+const AUTH_ENABLED = false;
+
 export function App() {
   const session = useSession();
   const path = usePathname();
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(AUTH_ENABLED);
 
   // Re-validate a stored token before showing anything.
   useEffect(() => {
+    if (!AUTH_ENABLED) return;
     void restoreSession().finally(() => setChecking(false));
   }, []);
 
   // Keep the address bar and the session in step.
   useEffect(() => {
-    if (checking) return;
+    if (!AUTH_ENABLED || checking) return;
     if (!session && path !== "/login") navigate("/login");
     else if (session && path === "/login") navigate("/");
   }, [checking, session, path]);
 
-  if (checking) {
+  if (AUTH_ENABLED && checking) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 size-4 animate-spin" />
@@ -37,7 +44,7 @@ export function App() {
     );
   }
 
-  if (!session) return <LoginPage />;
+  if (AUTH_ENABLED && !session) return <LoginPage />;
 
   return (
     <AppShell>
