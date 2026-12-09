@@ -1,4 +1,4 @@
-name: Application releases for Orange Main
+name: Production releases for Orange Main
 
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
             is_linux: true
             artifact_path: |
               orangemain/desktopApp/build/compose/binaries/main/orangemain-linux-appimage.tar.gz
-              orangemain/androidApp/build/outputs/apk/release/*.apk
+              orangemain/androidApp/build/outputs/apk/release/*-signed.apk
           - os: windows-latest
             task: ":desktopApp:packageMsi"
             is_linux: false
@@ -47,18 +47,24 @@ jobs:
             orangemain/gradle/wrapper/gradle-wrapper.properties
             orangemain/**/*.gradle*
 
-      - name: Decode Android Keystore
-        if: matrix.is_linux
-        run: |
-          echo "${{ secrets.OM_KEYSTORE_BASE64 }}" | base64 --decode > androidApp/release.keystore
+      - name: Make Gradle Wrapper Executable
+        run: chmod +x gradlew
 
-      - name: Build Native Artifacts
+      - name: Build KMP Application Tasks
         run: ./gradlew ${{ matrix.task }}
+
+      - name: Sign Android APK
+        if: matrix.is_linux
+        uses: r0adkll/sign-android-release@v1
+        id: sign_app
+        with:
+          releaseDirectory: orangemain/androidApp/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.OM_KEYSTORE }}
+          alias: ${{ secrets.OM_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.OM_STORE_PASSWORD }}
+          keyPassword: ${{ secrets.OM_KEY_PASSWORD }}
         env:
-          KEYSTORE_FILE: ${{ github.workspace }}/androidApp/release.keystore
-          KEY_ALIAS: ${{ secrets.OM_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.OM_KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.OM_STORE_PASSWORD }}
+          BUILD_TOOLS_VERSION: "34.0.0"
 
       - name: Package Linux AppImage
         if: matrix.is_linux

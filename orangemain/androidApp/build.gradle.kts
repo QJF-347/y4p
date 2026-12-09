@@ -61,7 +61,12 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+
+            val releaseConfig = signingConfigs.getByName("release")
+            if (releaseConfig.storeFile != null && releaseConfig.storeFile!!.exists()) {
+                signingConfig = releaseConfig
+            }
+
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -79,10 +84,9 @@ android {
 
 androidComponents {
     onVariants { variant ->
-        val version = project.findProperty("APP_VERSION")?.toString() ?: "1.0.0"
         variant.outputs.forEach { output ->
             if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                output.outputFileName.set("orangemain-$version-${variant.name}.apk")
+                output.outputFileName.set("orangemain-${variant.name}.apk")
             }
         }
     }
