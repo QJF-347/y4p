@@ -8,6 +8,8 @@ import { BusinessesPage } from "./pages/businesses";
 import { EditBusinessPage } from "./pages/business-edit";
 import { NewBusinessPage } from "./pages/business-new";
 import { LoginPage } from "./pages/login";
+import { MetricsPage } from "./pages/metrics";
+import { SettingsPage } from "./pages/settings";
 
 const EDIT_PATTERN = /^\/businesses\/([^/]+)\/edit$/;
 
@@ -55,6 +57,8 @@ export function App() {
 
 function Screen({ path }: { path: string }) {
   if (path === "/" || path === "") return <BusinessesPage />;
+  if (path === "/metrics") return <MetricsPage />;
+  if (path === "/settings") return <SettingsPage />;
   if (path === "/businesses/new") return <NewBusinessPage />;
 
   const edit = EDIT_PATTERN.exec(path);

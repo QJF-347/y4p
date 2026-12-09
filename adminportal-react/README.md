@@ -40,6 +40,8 @@ names that are not already in the source.
 |---|---|
 | `/login` | Sign in with an OWNER account (`POST /auth/login`). |
 | `/` | Dashboard: registered businesses, search, edit and delete. |
+| `/metrics` | Business and branch visualisations computed from `GET /businesses`. |
+| `/settings` | Theme, API connection check, account and local data. |
 | `/businesses/new` | Create a business (details + logo + owner login). |
 | `/businesses/:id/edit` | Edit name, description and logo. |
 
@@ -81,9 +83,11 @@ for MANAGERs scoped to their businesses.
 src/
   components/ui/        shadcn-style primitives (button, input, textarea, label, card, dialog)
   components/           app shell, router link, logo picker
-  pages/                login, businesses dashboard, new business, edit business
+  pages/                login, businesses dashboard, metrics, settings,
+                        new business, edit business
   lib/api.ts            typed API client, session store and auth flows
   lib/router.ts         history router (usePathname / navigate)
+  lib/preferences.ts    localStorage-backed theme preference
   lib/businesses.ts     date and initials helpers
   index.ts              Bun server: /api/* proxy + SPA fallback
 ```

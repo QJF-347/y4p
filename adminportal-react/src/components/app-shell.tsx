@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Building2, LogOut, Store } from "lucide-react";
+import { BarChart3, Building2, LogOut, Settings, Store } from "lucide-react";
 
 import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,11 @@ import { API_BASE, logout, useSession } from "@/lib/api";
 import { usePathname } from "@/lib/router";
 import { cn } from "@/lib/utils";
 
-const navItems = [{ label: "Businesses", to: "/", icon: Building2 }];
+const navItems = [
+  { label: "Businesses", to: "/", icon: Building2 },
+  { label: "Metrics", to: "/metrics", icon: BarChart3 },
+  { label: "Settings", to: "/settings", icon: Settings },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const session = useSession();

@@ -8,6 +8,8 @@
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { App } from "./App";
+// Applies the saved theme before the first paint.
+import "./lib/preferences";
 
 const elem = document.getElementById("root")!;
 const app = (
