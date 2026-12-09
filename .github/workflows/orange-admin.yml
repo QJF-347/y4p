@@ -55,4 +55,4 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             --title "Admin Mobile Application ${{ github.ref_name }}" \
             --generate-notes \
-            orangeadmin/app/build/outputs/apk/release/*-signed.apk
+            app/build/outputs/apk/release/*-signed.apk
