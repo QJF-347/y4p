@@ -1,12 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Orange Admin</string>
-    <string name="low_stock">Tahadhari ya bidhaa chache</string>
     <plurals name="units_remaining">
         <item quantity="one">Kimebaki kipande %1$d tu. Gusa ili kuongeza akiba.</item>
         <item quantity="other">Vimebaki vipande %1$d tu. Gusa ili kuongeza akiba.</item>
     </plurals>
+    <plurals name="pds_orders_digit_text">
+        <item quantity="one">%1$d kimeuzwa</item>
+        <item quantity="other">%1$d vimeuzwa</item>
+    </plurals>
+    <plurals name="pds_pending_payments_count">
+        <item quantity="one">%1$d inasubiri uthibitisho</item>
+        <item quantity="other">%1$d yanasubiri uthibitisho</item>
+    </plurals>
+    <plurals name="pds_sales_across_branch">
+        <item quantity="one">Imekusanywa katika tawi %1$d linalofanya kazi</item>
+        <item quantity="other">Yamekusanywa katika matawi %1$d yanayofanya kazi</item>
+    </plurals>
+    <string name="app_name">Orange Admin</string>
+    <string name="low_stock">Tahadhari ya bidhaa chache</string>
     <string name="loading_text">Inapakia</string>
     <string name="error_screen_something_wrong">Kuna kitu kimeenda vibaya</string>
     <string name="error_screen_go_back">Rudi Nyuma</string>
+    <string name="owners_branch_creation_text">Wamiliki pekee ndio wanaweza kuunda tawi la Biashara</string>
+    <string name="email_text">Anwani ya barua pepe</string>
+    <string name="password_text">Nenosiri</string>
+    <string name="enter_password_text">Weka nenosiri lako</string>
+    <string name="forgot_password_text">Umesahau nenosiri?</string>
+    <string name="send_reset_link_text">Tuma kiungo cha kuweka upya</string>
+    <string name="remember_password_text">Unakumbuka nenosiri lako?</string>
+    <string name="signing_in_text">Subiri kuingia</string>
+    <string name="sign_in_text">Ingia</string>
+    <string name="reset_password_text">Weka upya nenosiri lako</string>
+    <string name="reset_password_supporting_text">Weka anwani ya barua pepe iliyosajiliwa kwenye akaunti yako, nasi tutakutumia maelekezo ya kuweka upya nenosiri lako.</string>
+    <string name="enter_valid_email_text">Weka anwani halali ya barua pepe</string>
+    <string name="reset_instructions_text">Maelekezo ya kuweka upya yametumwa kwa: %1$s</string>
+    <string name="enter_valid_password_text">Nenosiri linapaswa kuwa na angalau vibambo 8</string>
+    <string name="welcome_back_login_text">Karibu tena</string>
+    <string name="no_account_yet_login_text">Bado huna akaunti? Wasiliana nasi kupitia shrmrm@tutamail.com ili kuanza.</string>
+    <string name="als_supporting_text">Fuatilia bidhaa zilizopo, simamia matawi ya biashara, na uangalie mauzo yako kwa urahisi kutoka popote pale.</string>
+    <string name="als_admin_accounts_text">Akaunti za usimamizi huundwa na mmiliki wa biashara. Tuma barua pepe kwa shrmrm@tutamail.com kwa maelezo zaidi.</string>
+    <string name="als_cta_1text">Tuifanye usimamizi</string>
+    <string name="als_cta_2text">wa biashara yako</string>
+    <string name="als_cta_3text">kuwa rahisi zaidi</string>
+    <string name="pds_orders_today_text">Maagizo ya leo</string>
+    <string name="pds_active_branches">Matawi yanayofanya kazi</string>
+    <string name="pds_pos_devices">Vifaa vya POS</string>
+    <string name="pds_low_stock">Bidhaa zilizosalia chache</string>
+    <string name="pds_dashboard">Dashibodi</string>
+    <string name="pds_today">LEO</string>
+    <string name="pds_whats_happening_text">Hivi ndivyo vinavyoendelea katika maduka yako leo.</string>
+    <string name="pds_todays_stats">Takwimu za leo</string>
+    <string name="pds_full_amount">Kiasi kamili</string>
+    <string name="pds_average_order">Agizo la wastani</string>
+    <string name="pds_orders">Maagizo</string>
+    <string name="pds_top_product">Bidhaa bora</string>
+    <string name="pds_no_sales_today">Hakuna mauzo yaliyorekodiwa leo bado</string>
+    <string name="pds_sold">%1$d imeuzwa</string>
+    <string name="pds_sales_today">Mauzo ya leo</string>
+    <string name="pds_todays_breakdown">Gusa ili kuona uchambuzi wa leo</string>
+    <string name="pds_pending_payments">Malipo Yanasubiri</string>
+    <string name="pds_sales_by_branch">Mauzo kwa tawi</string>
+    <string name="pds_top_products">Bidhaa bora</string>
+    <string name="sts_follow_system">Fuata mipangilio ya kifaa chako</string>
+    <string name="sts_match_wallpaper">Linganisha mandhari ya kifaa chako</string>
+    <string name="sts_dynamic">Inayobadilika</string>
+    <string name="sts_theme">Mandhari</string>
+    <string name="sts_choose_look_text">Chagua jinsi programu inavyoonekana kwako</string>
+    <string name="sts_color_scheme">Mpangilio wa rangi</string>
+    <string name="sts_dynamic_colours">Rangi zinazobadilika ikiufuata mandhari ya kifaa chako</string>
+    <string name="sts_selected">Imechaguliwa</string>
+    <string name="sts_colorscheme_supporting">Paleti ya programu yenyewe</string>
 </resources>

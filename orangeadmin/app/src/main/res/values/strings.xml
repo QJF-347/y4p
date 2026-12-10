@@ -1,6 +1,4 @@
 <resources>
-    <string name="app_name">Orange Admin</string>
-    <string name="low_stock">Low Stock Alert</string>
     <plurals name="units_remaining">
         <item quantity="one">Only %1$d unit remaining. Tap to restock</item>
         <item quantity="other">Only %1$d units remaining. Tap to restock</item>
@@ -17,7 +15,8 @@
         <item quantity="one">Collected across %1$d active branch</item>
         <item quantity="other">Collected across %1$d active branches</item>
     </plurals>
-
+    <string name="app_name">Orange Admin</string>
+    <string name="low_stock">Low Stock Alert</string>
     <string name="loading_text">Loading</string>
     <string name="error_screen_something_wrong">Something went wrong</string>
     <string name="error_screen_go_back">Go Back</string>
@@ -72,5 +71,4 @@
     <string name="sts_colorscheme_supporting">The app\'s own palette</string>
     <string name="sts_orange_default" translatable="false">Orange default</string>
     <string name="sts_android12" translatable="false">Requires Android 12 or newer</string>
-
 </resources>
