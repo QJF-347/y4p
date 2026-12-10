@@ -5,6 +5,19 @@
         <item quantity="one">Only %1$d unit remaining. Tap to restock</item>
         <item quantity="other">Only %1$d units remaining. Tap to restock</item>
     </plurals>
+    <plurals name="pds_orders_digit_text">
+       <item quantity="one">%1$d order</item>
+        <item quantity="other">%1$d orders</item>
+    </plurals>
+    <plurals name="pds_pending_payments_count">
+        <item quantity="one">%1$d payment awaiting confirmation</item>
+        <item quantity="other">%1$d payments awaiting confirmation</item>
+    </plurals>
+    <plurals name="pds_sales_across_branch">
+        <item quantity="one">Collected across %1$d active branch</item>
+        <item quantity="other">Collected across %1$d active branches</item>
+    </plurals>
+
     <string name="loading_text">Loading</string>
     <string name="error_screen_something_wrong">Something went wrong</string>
     <string name="error_screen_go_back">Go Back</string>
@@ -24,4 +37,40 @@
     <string name="enter_valid_password_text">Password should be at least 8 characters long</string>
     <string name="welcome_back_login_text">Welcome back</string>
     <string name="no_account_yet_login_text">No account yet? Contact us at shrmrm@tutamail.com to get started</string>
+    <string name="als_supporting_text">Track inventory, manage branches, and monitor your sales seamlessly from anywhere.</string>
+    <string name="als_admin_accounts_text">Admin accounts are created by the Business owner. Email shrmr@tutamail.com for more inquiries</string>
+    <string name="als_cta_1text">Let\'s make</string>
+    <string name="als_cta_2text">managing your</string>
+    <string name="als_cta_3text">business easier</string>
+    <string name="pds_orders_today_text">Orders Today</string>
+    <string name="pds_active_branches">Active Branches</string>
+    <string name="pds_pos_devices">POS Devices</string>
+    <string name="pds_low_stock">Low Stock Items</string>
+    <string name="pds_dashboard">Dashboard</string>
+    <string name="pds_today">TODAY</string>
+    <string name="pds_whats_happening_text">Here\'s what\'s happening with your stores today.</string>
+    <string name="pds_todays_stats">Today\'s Stats</string>
+    <string name="pds_full_amount">Full amount</string>
+    <string name="pds_average_order">Average order</string>
+    <string name="pds_orders">Orders</string>
+    <string name="pds_top_product">Top product</string>
+    <string name="pds_no_sales_today">No sales recorded yet today</string>
+    <string name="pds_sold">%1$d sold</string>
+    <string name="pds_sales_today">Sales today</string>
+    <string name="pds_todays_breakdown">Tap for today\'s breakdown</string>
+    <string name="pds_pending_payments">Pending Payments</string>
+    <string name="pds_sales_by_branch">Sales by Branch</string>
+    <string name="pds_top_products">Top Products</string>
+    <string name="sts_follow_system">Follow your device setting</string>
+    <string name="sts_match_wallpaper">Match your wallpaper</string>
+    <string name="sts_dynamic">Dynamic</string>
+    <string name="sts_theme">Theme</string>
+    <string name="sts_choose_look_text">Choose how the application looks to you</string>
+    <string name="sts_color_scheme">Color scheme</string>
+    <string name="sts_dynamic_colours">Dynamic colours follow your wallpaper</string>
+    <string name="sts_selected">Selected</string>
+    <string name="sts_colorscheme_supporting">The app\'s own palette</string>
+    <string name="sts_orange_default" translatable="false">Orange default</string>
+    <string name="sts_android12" translatable="false">Requires Android 12 or newer</string>
+
 </resources>

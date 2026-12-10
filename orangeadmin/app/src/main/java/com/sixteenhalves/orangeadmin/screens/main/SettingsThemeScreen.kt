@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,7 +58,7 @@ fun SettingsThemeScreen(
 
     val themes =
         listOf(
-            ThemeOption(ThemePreference.SYSTEM_DEFAULT, "Follow your device setting"),
+            ThemeOption(ThemePreference.SYSTEM_DEFAULT, stringResource(R.string.sts_follow_system)),
             ThemeOption(ThemePreference.LIGHT),
             ThemeOption(ThemePreference.DARK),
         )
@@ -67,19 +68,19 @@ fun SettingsThemeScreen(
         listOf(
             ColorSchemeOption(
                 value = ColorSchemePreference.DYNAMIC,
-                title = "Dynamic",
+                title = stringResource(R.string.sts_dynamic),
                 subtitle =
                     if (dynamicColorsSupported) {
-                        "Match your wallpaper"
+                        stringResource(R.string.sts_match_wallpaper)
                     } else {
-                        "Requires Android 12 or newer"
+                        stringResource(R.string.sts_android12)
                     },
                 enabled = dynamicColorsSupported,
             ),
             ColorSchemeOption(
                 value = ColorSchemePreference.DEFAULT,
-                title = "Orange default",
-                subtitle = "The app's own palette",
+                title = stringResource(R.string.sts_orange_default),
+                subtitle = stringResource(R.string.sts_colorscheme_supporting),
             ),
         )
 
@@ -91,13 +92,13 @@ fun SettingsThemeScreen(
                 .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
         Text(
-            text = "Theme",
+            text = stringResource(R.string.sts_theme),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Choose how Orange Admin looks to you.",
+            text = stringResource(R.string.sts_choose_look_text),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -127,13 +128,13 @@ fun SettingsThemeScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         Text(
-            text = "Color scheme",
+            text = stringResource(R.string.sts_color_scheme),
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Dynamic colors follow your wallpaper and system accent.",
+            text = stringResource(R.string.sts_dynamic_colours),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -219,7 +220,7 @@ private fun ThemeOptionItem(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.outline_check_24),
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.sts_selected),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(16.dp),
                 )

@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -89,19 +91,19 @@ fun PopulatedDashboard(
                 metrics =
                     listOf(
                         Metric(
-                            title = "Orders Today",
+                            title = stringResource(R.string.pds_orders_today_text),
                             value = summary.salesTodayCount.toString(),
                         ),
                         Metric(
-                            title = "Active Branches",
+                            title = stringResource(R.string.pds_active_branches),
                             value = summary.branchesCount.toString(),
                         ),
                         Metric(
-                            title = "POS Devices",
+                            title = stringResource(R.string.pds_pos_devices),
                             value = summary.activeDevices.toString(),
                         ),
                         Metric(
-                            title = "Low Stock Items",
+                            title = stringResource(R.string.pds_low_stock),
                             value = summary.lowStockItems.toString(),
                             isAlert = summary.lowStockItems > 0,
                         ),
@@ -137,20 +139,20 @@ private fun DashboardHeader() {
     Column(modifier = Modifier.padding(bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Dashboard",
+                text = stringResource(R.string.pds_dashboard),
                 style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.width(12.dp))
             Pill(
-                text = "TODAY",
+                text = stringResource(R.string.pds_today),
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Here's what's happening with your stores today.",
+            text = stringResource(R.string.pds_whats_happening_text),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -185,7 +187,7 @@ private fun TodayStatsSheet(
         ) {
             Column {
                 Text(
-                    text = "Today's stats",
+                    text = stringResource(R.string.pds_todays_stats),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
                     color = colors.onSurface,
                 )
@@ -204,7 +206,7 @@ private fun TodayStatsSheet(
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                     Text(
-                        text = "Full amount",
+                        text = stringResource(R.string.pds_full_amount),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = colors.onPrimary.copy(alpha = 0.85f),
                     )
@@ -221,12 +223,12 @@ private fun TodayStatsSheet(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SheetTile(
-                    label = "Average order",
+                    label = stringResource(R.string.pds_average_order),
                     value = formatKes(averageOrderCents),
                     modifier = Modifier.weight(1f),
                 )
                 SheetTile(
-                    label = "Orders",
+                    label = stringResource(R.string.pds_orders),
                     value = summary.salesTodayCount.toString(),
                     modifier = Modifier.weight(1f),
                 )
@@ -240,13 +242,13 @@ private fun TodayStatsSheet(
             ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
                     Text(
-                        text = "Top product",
+                        text = stringResource(R.string.pds_top_product),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = topProduct?.name ?: "No sales recorded yet today",
+                        text = topProduct?.name ?: stringResource(R.string.pds_no_sales_today),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onSurface,
                         maxLines = 1,
@@ -255,7 +257,7 @@ private fun TodayStatsSheet(
                     if (topProduct != null) {
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "${topProduct.quantitySold} sold",
+                            text = stringResource(R.string.pds_sold, topProduct.quantitySold),
                             style = MaterialTheme.typography.labelSmall,
                             color = colors.onSurfaceVariant,
                         )
@@ -300,8 +302,7 @@ private fun SheetTile(
     }
 }
 
-private fun todayLabel(): String =
-    SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date())
+private fun todayLabel(): String = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date())
 
 @Composable
 private fun MainSalesCard(
@@ -328,12 +329,12 @@ private fun MainSalesCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Sales Today",
+                        text = stringResource(R.string.pds_sales_today),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = colors.onPrimary.copy(alpha = 0.85f),
                     )
                     Pill(
-                        text = "${summary.salesTodayCount} orders",
+                        text = pluralStringResource(R.plurals.pds_orders_digit_text, summary.salesTodayCount, summary.salesTodayCount),
                         containerColor = colors.onPrimary.copy(alpha = 0.18f),
                         contentColor = colors.onPrimary,
                     )
@@ -352,7 +353,7 @@ private fun MainSalesCard(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "Collected across ${summary.branchesCount} active ${if (summary.branchesCount == 1) "branch" else "branches"}",
+                    text = pluralStringResource(R.plurals.pds_sales_across_branch, summary.branchesCount, summary.branchesCount),
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.onPrimary.copy(alpha = 0.85f),
                 )
@@ -375,7 +376,7 @@ private fun MainSalesCard(
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            text = "Tap for today's breakdown",
+                            text = stringResource(R.string.pds_todays_breakdown),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.onPrimary,
                         )
@@ -482,12 +483,12 @@ private fun PendingPaymentsCard(count: Int) {
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Pending Payments",
+                    text = stringResource(R.string.pds_pending_payments),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.onTertiaryContainer,
                 )
                 Text(
-                    text = if (count == 1) "1 payment awaiting confirmation" else "$count payments awaiting confirmation",
+                    text = pluralStringResource(R.plurals.pds_pending_payments_count, count, count),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onTertiaryContainer.copy(alpha = 0.8f),
                 )
@@ -520,12 +521,12 @@ private fun BranchSalesChart(branches: List<BranchOverview>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Sales by Branch",
+                    text = stringResource(R.string.pds_sales_by_branch),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = colors.onSurface,
                 )
                 Pill(
-                    text = "TODAY",
+                    text = stringResource(R.string.pds_today),
                     containerColor = colors.surfaceContainerHigh,
                     contentColor = colors.onSurfaceVariant,
                 )
@@ -593,7 +594,7 @@ private fun TopProductsList(topSellers: List<TopSeller>) {
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
             Text(
-                text = "Top Products",
+                text = stringResource(R.string.pds_top_products),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                 color = colors.onSurface,
             )
@@ -601,7 +602,7 @@ private fun TopProductsList(topSellers: List<TopSeller>) {
 
             if (topSellers.isEmpty()) {
                 Text(
-                    text = "No sales recorded yet today.",
+                    text = stringResource(R.string.pds_no_sales_today),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp),
@@ -665,7 +666,7 @@ private fun TopProductsList(topSellers: List<TopSeller>) {
                                 color = colors.onSurface,
                             )
                             Text(
-                                text = "sold",
+                                text = stringResource(R.string.pds_sold),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.onSurfaceVariant,
                             )
