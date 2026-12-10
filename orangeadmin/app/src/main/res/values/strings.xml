@@ -320,6 +320,6 @@
     <string name="bns_title">Create a New Branch</string>
     <string name="bns_subtitle">Give your new branch a recognizable name.</string>
     <string name="bns_branch_name_label">Branch Name</string>
-    <string name="bns_branch_name_placeholder">e.g. Downtown Store</string>
+    <string name="bns_branch_name_placeholder">e.g. Kiambu Store</string>
     <string name="bns_select_location">Select Location</string>
 </resources>
