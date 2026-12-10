@@ -26,13 +26,22 @@ object NotificationHelper {
         if (!preferences.lowStockAlerts) return
 
         createNotificationChannel(context)
+        val title = context.getString(R.string.low_stock)
+        val text =
+            context
+                .resources
+                .getQuantityString(
+                    R.plurals.units_remaining,
+                    remainingStock,
+                    remainingStock,
+                )
 
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_name)
-                .setContentTitle("Low Stock Alert: $itemName")
-                .setContentText("Only $remainingStock units remaining. Tap to restock.")
+                .setContentTitle("$title $itemName")
+                .setContentText(text)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
         builder.setSilent(false)

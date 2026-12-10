@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Orange Admin</string>
+    <string name="low_stock">Low Stock Alert</string>
+    <plurals name="units_remaining">
+        <item quantity="one">Only %1$d unit remaining. Tap to restock</item>
+        <item quantity="other">Only %1$d units remaining. Tap to restock</item>
+    </plurals>
 </resources>

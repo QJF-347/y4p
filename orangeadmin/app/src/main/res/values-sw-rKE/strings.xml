@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Orange Admin</string>
+    <string name="low_stock">Tahadhari ya bidhaa chache</string>
+    <plurals name="units_remaining">
+        <item quantity="one">Kimebaki kipande %1$d tu. Gusa ili kuongeza akiba.</item>
+        <item quantity="other">Vimebaki vipande %1$d tu. Gusa ili kuongeza akiba.</item>
+    </plurals>
+</resources>
