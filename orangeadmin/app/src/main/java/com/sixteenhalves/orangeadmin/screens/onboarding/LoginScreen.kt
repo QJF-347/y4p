@@ -1,6 +1,7 @@
 package com.sixteenhalves.orangeadmin.screens.onboarding
 
 import android.util.Patterns
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,12 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
 import com.sixteenhalves.orangeadmin.domain.ApplicationState
 import com.sixteenhalves.orangeadmin.viewmodels.AuthViewModel
@@ -84,7 +87,7 @@ fun LoginScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     InputFieldGroup(
-                        label = "Email Address",
+                        label = stringResource(R.string.email_text),
                         value = state.email,
                         onValueChange = { state.email = it },
                         placeHolderText = "name@company.com",
@@ -93,15 +96,18 @@ fun LoginScreen(
                                 keyboardType = KeyboardType.Email,
                                 imeAction = ImeAction.Next,
                             ),
-                        errorMessage = state.emailError,
+                        errorMessage =
+                            state.emailError?.let { id ->
+                                stringResource(id)
+                            },
                     )
 
                     Column {
                         InputFieldGroup(
-                            label = "Password",
+                            label = stringResource(R.string.password_text),
                             value = state.password,
                             onValueChange = { state.password = it },
-                            placeHolderText = "Enter your password",
+                            placeHolderText = stringResource(R.string.enter_password_text),
                             isPassword = true,
                             keyboardOptions =
                                 KeyboardOptions(
@@ -119,7 +125,10 @@ fun LoginScreen(
                                         }
                                     },
                                 ),
-                            errorMessage = state.passwordError,
+                            errorMessage =
+                                state.passwordError?.let { id ->
+                                    stringResource(id)
+                                },
                         )
 
                         Row(
@@ -128,7 +137,7 @@ fun LoginScreen(
                         ) {
                             TextButton(onClick = onForgot) {
                                 Text(
-                                    text = "Forgot Password?",
+                                    text = stringResource(R.string.forgot_password_text),
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.primary,
                                 )
@@ -155,7 +164,7 @@ fun LoginScreen(
                         enabled = state.canProceed && !submitting,
                     ) {
                         Text(
-                            text = if (submitting) "Signing In…" else "Sign In",
+                            text = if (submitting) stringResource(R.string.signing_in_text) else stringResource(R.string.sign_in_text),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         )
                     }
@@ -165,7 +174,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "No account yet? Admin accounts are created by your business owner — ask them for an invite.",
+                text = stringResource(R.string.no_account_yet_login_text),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -187,11 +196,13 @@ class LoginState {
     val canProceed: Boolean
         get() = isEmailValid && isPasswordValid
 
-    val emailError: String?
-        get() = if (email.isNotEmpty() && !isEmailValid) "Enter a valid email address." else null
+    @get:StringRes
+    val emailError: Int?
+        get() = if (email.isNotEmpty() && !isEmailValid) R.string.enter_valid_email_text else null
 
-    val passwordError: String?
-        get() = if (password.isNotEmpty() && !isPasswordValid) "Password should be at least 8 characters." else null
+    @get:StringRes
+    val passwordError: Int?
+        get() = if (password.isNotEmpty() && !isPasswordValid) R.string.enter_valid_password_text else null
 }
 
 @Composable
@@ -204,7 +215,7 @@ private fun HeaderSection() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Welcome back",
+            text = stringResource(R.string.welcome_back_login_text),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground,
@@ -213,7 +224,7 @@ private fun HeaderSection() {
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Sign in to continue to your admin dashboard.",
+            text = stringResource(R.string.sign_in_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

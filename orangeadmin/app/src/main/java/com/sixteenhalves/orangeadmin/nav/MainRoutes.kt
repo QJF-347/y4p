@@ -1,8 +1,11 @@
 package com.sixteenhalves.orangeadmin.nav
 
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.screens.main.AddInventoryItemScreen
 import com.sixteenhalves.orangeadmin.screens.main.BranchAddInventoryScreen
 import com.sixteenhalves.orangeadmin.screens.main.BranchDetailScreen
@@ -77,7 +80,7 @@ sealed interface SettingsRoutes : AppRoute {
 
     @Serializable data object AppDetails : SettingsRoutes
 
-    @Serializable data object Account: SettingsRoutes
+    @Serializable data object Account : SettingsRoutes
 }
 
 fun EntryProviderScope<AppRoute>.mainGraph(
@@ -109,7 +112,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
                 mainViewModel = mainViewModel,
                 onNewBranch = { backStack.add(BranchRoutes.Name) },
                 onNavigateAddNewItem = { backStack.add(InventoryRoutes.AddNewItem()) },
-                onNavigateBranch = { backStack.add(BranchRoutes.Home)},
+                onNavigateBranch = { backStack.add(BranchRoutes.Home) },
                 canManage = canManage,
             )
         }
@@ -148,7 +151,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
                     },
                 )
             } else {
-                androidx.compose.material3.Text("Only owners can create branches.")
+                Text(stringResource(R.string.owners_branch_creation_text))
             }
         }
     }
@@ -166,7 +169,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
                     },
                 )
             } else {
-                androidx.compose.material3.Text("Only owners can create branches.")
+                Text(stringResource(R.string.owners_branch_creation_text))
             }
         }
     }
@@ -213,7 +216,7 @@ fun EntryProviderScope<AppRoute>.mainGraph(
                 onNavigateNotifications = { backStack.add(SettingsRoutes.Notifications) },
                 onNavigatePaymentSettings = { backStack.add(SettingsRoutes.Payment) },
                 onNavigateAppDetails = { backStack.add(SettingsRoutes.AppDetails) },
-                onNavigateAccountDetails = { backStack.add(SettingsRoutes.Account)},
+                onNavigateAccountDetails = { backStack.add(SettingsRoutes.Account) },
                 mainViewModel = mainViewModel,
             )
         }

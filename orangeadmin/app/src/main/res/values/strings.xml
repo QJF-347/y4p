@@ -8,4 +8,20 @@
     <string name="loading_text">Loading</string>
     <string name="error_screen_something_wrong">Something went wrong</string>
     <string name="error_screen_go_back">Go Back</string>
+    <string name="owners_branch_creation_text">Only owners can create Branches</string>
+    <string name="email_text">Email Address</string>
+    <string name="password_text">Password</string>
+    <string name="enter_password_text">Enter your password</string>
+    <string name="forgot_password_text">Forgot Password</string>
+    <string name="send_reset_link_text">Send Reset Link</string>
+    <string name="remember_password_text">Remember your password?</string>
+    <string name="signing_in_text">Signing in</string>
+    <string name="sign_in_text">Sign in</string>
+    <string name="reset_password_text">Reset your password</string>
+    <string name="reset_password_supporting_text">Enter the email address registered with your account and we\'ll send you instructions to reset your password.</string>
+    <string name="enter_valid_email_text">Enter a valid email address</string>
+    <string name="reset_instructions_text">Reset instructions sent to: %1$s</string>
+    <string name="enter_valid_password_text">Password should be at least 8 characters long</string>
+    <string name="welcome_back_login_text">Welcome back</string>
+    <string name="no_account_yet_login_text">No account yet? Contact us at shrmrm@tutamail.com to get started</string>
 </resources>

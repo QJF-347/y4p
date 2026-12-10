@@ -2,6 +2,7 @@ package com.sixteenhalves.orangeadmin.screens.onboarding
 
 import android.util.Patterns
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,11 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
 
 @Composable
@@ -48,10 +51,15 @@ fun ForgotPasswordScreen(
     val state = rememberForgotPasswordState()
     val scrollState = rememberScrollState()
     val context = LocalContext.current
+    val resetInstructions =
+        stringResource(
+            R.string.reset_instructions_text,
+            state.email,
+        )
 
     val handleReset = {
         if (state.canProceed) {
-            Toast.makeText(context, "Reset instructions sent to: ${state.email}", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, resetInstructions, Toast.LENGTH_LONG).show()
             onClick()
         }
     }
@@ -89,7 +97,7 @@ fun ForgotPasswordScreen(
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     InputFieldGroup(
-                        label = "Email Address",
+                        label = stringResource(R.string.email_text),
                         value = state.email,
                         onValueChange = { state.email = it },
                         placeHolderText = "name@company.com",
@@ -99,7 +107,10 @@ fun ForgotPasswordScreen(
                                 imeAction = ImeAction.Done,
                             ),
                         keyboardActions = KeyboardActions(onDone = { handleReset() }),
-                        errorMessage = state.emailError,
+                        errorMessage =
+                            state.emailError?.let { id ->
+                                stringResource(id)
+                            },
                     )
 
                     Button(
@@ -112,7 +123,7 @@ fun ForgotPasswordScreen(
                         enabled = state.canProceed,
                     ) {
                         Text(
-                            text = "Send Reset Link",
+                            text = stringResource(R.string.send_reset_link_text),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         )
                     }
@@ -126,13 +137,13 @@ fun ForgotPasswordScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Remember your password?",
+                    text = stringResource(R.string.remember_password_text),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(onClick = onBackToLogin) {
                     Text(
-                        text = "Sign in",
+                        text = stringResource(R.string.sign_in_text),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -151,8 +162,9 @@ class ForgotPasswordState {
     val canProceed: Boolean
         get() = isEmailValid
 
-    val emailError: String?
-        get() = if (email.isNotEmpty() && !isEmailValid) "Enter a valid email address." else null
+    @get:StringRes
+    val emailError: Int?
+        get() = if (email.isNotEmpty() && !isEmailValid) R.string.enter_valid_email_text else null
 }
 
 @Composable
@@ -165,7 +177,7 @@ private fun HeaderSection() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Reset your password",
+            text = stringResource(R.string.reset_password_text),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground,
@@ -174,7 +186,7 @@ private fun HeaderSection() {
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Enter the email address registered with your account and we'll send you instructions to reset your password.",
+            text = stringResource(R.string.reset_password_supporting_text),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
