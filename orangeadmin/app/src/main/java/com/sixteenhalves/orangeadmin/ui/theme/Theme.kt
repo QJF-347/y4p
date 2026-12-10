@@ -17,11 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.sixteenhalves.orangeadmin.domain.ColorSchemePreference
 import com.sixteenhalves.orangeadmin.domain.ThemePreference
 
-/**
- * The app's own palette, mirrored from orangemain's `OrangeTheme.kt`.
- * Used whenever the user has not opted into [ColorSchemePreference.DYNAMIC]
- * (and as the fallback on devices older than Android 12).
- */
 private val DefaultLightColorScheme =
     lightColorScheme(
         primary = Pumpkin40,
@@ -121,18 +116,21 @@ fun OrangeAdminTheme(
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
 
-            darkTheme -> DefaultDarkColorScheme
+            darkTheme -> {
+                DefaultDarkColorScheme
+            }
 
-            else -> DefaultLightColorScheme
+            else -> {
+                DefaultLightColorScheme
+            }
         }
 
-    // Never tint system bars with a wallpaper accent; keep them transparent/auto.
     val context = LocalContext.current
     DisposableEffect(darkTheme) {
         val activity = context as? ComponentActivity
         activity?.enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
-            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme }
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
         )
         onDispose {}
     }
