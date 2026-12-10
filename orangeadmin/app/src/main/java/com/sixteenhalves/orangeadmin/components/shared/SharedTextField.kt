@@ -25,10 +25,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sixteenhalves.orangeadmin.R
 
-/**
- * A shared, aesthetically pleasing text input field with a clean rounded outline,
- * subtle surface container colors, and built-in password visibility toggling.
- */
 @Composable
 fun SharedTextField(
     value: String,
@@ -103,8 +99,14 @@ fun SharedTextField(
                         }
                     }
                 }
-                trailingIcon != null -> trailingIcon
-                else -> null
+
+                trailingIcon != null -> {
+                    trailingIcon
+                }
+
+                else -> {
+                    null
+                }
             },
         shape = shape,
         textStyle =

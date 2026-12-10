@@ -1,9 +1,5 @@
 package com.sixteenhalves.orangeadmin.components.shared
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,80 +12,47 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
-
-private val DefaultLoadingStatements =
-    listOf(
-        "Loading, please wait...",
-        "Setting things up...",
-        "Almost there...",
-    )
+import com.sixteenhalves.orangeadmin.R
 
 @Composable
-fun LoadingSpinner(
-    message: String? = null,
-    statements: List<String> = DefaultLoadingStatements,
-) {
-    var statementIndex by remember { mutableIntStateOf(0) }
-
-    if (message == null && statements.isNotEmpty()) {
-        LaunchedEffect(statements) {
-            while (true) {
-                delay(2500.milliseconds)
-                statementIndex = (statementIndex + 1) % statements.size
-            }
-        }
-    }
-
-    val currentText = message ?: statements.getOrElse(statementIndex) { "Loading..." }
-
-        Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            shadowElevation = 8.dp,
-            modifier = Modifier.fillMaxSize(),
+fun LoadingSpinner() {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 6.dp,
+        shadowElevation = 8.dp,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 32.dp, vertical = 28.dp),
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(horizontal = 32.dp, vertical = 28.dp),
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(44.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                    strokeWidth = 4.dp,
-                    strokeCap = StrokeCap.Round,
-                )
+            CircularProgressIndicator(
+                modifier = Modifier.size(44.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                strokeWidth = 4.dp,
+                strokeCap = StrokeCap.Round,
+            )
 
-                Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-                AnimatedContent(
-                    targetState = currentText,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "loading_statement_transition",
-                ) { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            Text(
+                text = "${stringResource(R.string.loading_text)} ....",
+                style =
+                    MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.Medium,
+                    ),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
         }
     }
+}

@@ -6,4 +6,7 @@
         <item quantity="one">Kimebaki kipande %1$d tu. Gusa ili kuongeza akiba.</item>
         <item quantity="other">Vimebaki vipande %1$d tu. Gusa ili kuongeza akiba.</item>
     </plurals>
+    <string name="loading_text">Inapakia</string>
+    <string name="error_screen_something_wrong">Kuna kitu kimeenda vibaya</string>
+    <string name="error_screen_go_back">Rudi Nyuma</string>
 </resources>

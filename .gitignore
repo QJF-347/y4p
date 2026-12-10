@@ -24,3 +24,5 @@ node_modules/
 # ignore compiled releases
 orangeadmin/app/release/*
 orangemain/androidApp/release/*
+orangeadmin/app/debug/*
+adminportal-react/dist/*
