@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -57,7 +58,7 @@ fun SettingsAccountScreen(modifier: Modifier = Modifier, authViewModel: AuthView
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "Account Actions",
+                    text = stringResource(R.string.sas_account_actions),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -77,7 +78,7 @@ fun SettingsAccountScreen(modifier: Modifier = Modifier, authViewModel: AuthView
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(painter = painterResource(R.drawable.twotone_logout_24), contentDescription = null)
-                        Text("Log Out", modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(R.string.sas_log_out), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
 
@@ -96,7 +97,7 @@ fun SettingsAccountScreen(modifier: Modifier = Modifier, authViewModel: AuthView
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Icon(painter = painterResource(R.drawable.outline_delete_forever_24), contentDescription = null)
-                        Text("Delete Account", modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(R.string.sas_delete_account), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
@@ -106,19 +107,19 @@ fun SettingsAccountScreen(modifier: Modifier = Modifier, authViewModel: AuthView
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            title = { Text("Log Out") },
-            text = { Text("Are you sure you want to log out?") },
+            title = { Text(stringResource(R.string.sas_log_out)) },
+            text = { Text(stringResource(R.string.sas_log_out_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
                     showLogoutDialog = false
                     authViewModel.logout()
                 }) {
-                    Text("Log Out")
+                    Text(stringResource(R.string.sas_log_out))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -127,14 +128,14 @@ fun SettingsAccountScreen(modifier: Modifier = Modifier, authViewModel: AuthView
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Account") },
+            title = { Text(stringResource(R.string.sas_delete_account)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Are you sure you want to delete your account? This action cannot be undone.")
+                    Text(stringResource(R.string.sas_delete_account_confirm))
                     OutlinedTextField(
                         value = deletePassword,
                         onValueChange = { deletePassword = it },
-                        label = { Text("Password") },
+                        label = { Text(stringResource(R.string.password_text)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                     )
@@ -149,12 +150,12 @@ fun SettingsAccountScreen(modifier: Modifier = Modifier, authViewModel: AuthView
                     },
                     enabled = deletePassword.isNotEmpty(),
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )

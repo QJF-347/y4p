@@ -27,8 +27,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.QrCodeImage
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
 import com.sixteenhalves.orangeadmin.repository.DeviceRegistration
@@ -55,12 +57,12 @@ fun BranchDeviceScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Add POS Device",
+            text = stringResource(R.string.bds_add_pos_device),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Register a new POS device for this branch. You'll receive a device code and provisioning token to activate it.",
+            text = stringResource(R.string.bdv_subtitle),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -70,8 +72,8 @@ fun BranchDeviceScreen(
         SharedTextField(
             value = deviceName,
             onValueChange = { deviceName = it },
-            label = "Device Name",
-            placeHolderText = "e.g. Front Register 1",
+            label = stringResource(R.string.bdv_device_name_label),
+            placeHolderText = stringResource(R.string.bdv_device_name_placeholder),
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -91,11 +93,11 @@ fun BranchDeviceScreen(
                         .height(52.dp),
                 enabled = deviceName.isNotBlank() && registration == null,
             ) {
-                Text("Register Device", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.bdv_register_device), style = MaterialTheme.typography.titleMedium)
             }
         } else {
             Text(
-                text = "Read-only access. Ask an owner to register a device.",
+                text = stringResource(R.string.bdv_read_only),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -110,7 +112,7 @@ fun BranchDeviceScreen(
             },
             title = {
                 Text(
-                    text = "Device Registered",
+                    text = stringResource(R.string.bdv_device_registered),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 )
             },
@@ -118,7 +120,7 @@ fun BranchDeviceScreen(
                 val shareText = device.shareText()
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "In the POS app open Device setup and tap Scan QR code, or share this text to the device and use Paste device details. The token is shown only once.",
+                        text = stringResource(R.string.bdv_registered_instructions),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -131,24 +133,27 @@ fun BranchDeviceScreen(
                     )
                     Text(
                         text =
-                            "Device code: ${device.code}\n" +
-                                "Device token: ${device.token}\n" +
-                                "Device id: ${device.deviceId}\n" +
-                                "Branch id: ${device.branchId}",
+                            stringResource(
+                                R.string.bdv_device_details,
+                                device.code,
+                                device.token,
+                                device.deviceId,
+                                device.branchId,
+                            ),
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Device credentials", shareText))
-                                Toast.makeText(context, "Credentials copied", Toast.LENGTH_SHORT).show()
+                                clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.bdv_clipboard_label), shareText))
+                                Toast.makeText(context, context.getString(R.string.bdv_credentials_copied), Toast.LENGTH_SHORT).show()
                             },
                         ) {
-                            Text("Copy details")
+                            Text(stringResource(R.string.bdv_copy_details))
                         }
                         TextButton(onClick = { context.shareDeviceDetails(shareText) }) {
-                            Text("Share")
+                            Text(stringResource(R.string.bdv_share))
                         }
                     }
                 }
@@ -160,7 +165,7 @@ fun BranchDeviceScreen(
                         onSave()
                     },
                 ) {
-                    Text("Done")
+                    Text(stringResource(R.string.bdv_done))
                 }
             },
         )
@@ -183,8 +188,8 @@ private fun Context.shareDeviceDetails(text: String) {
     val send =
         Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "POS device details")
+            putExtra(Intent.EXTRA_SUBJECT, getString(R.string.bdv_share_subject))
             putExtra(Intent.EXTRA_TEXT, text)
         }
-    startActivity(Intent.createChooser(send, "Share device details"))
+    startActivity(Intent.createChooser(send, getString(R.string.bdv_share_chooser)))
 }

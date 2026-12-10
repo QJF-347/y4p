@@ -29,10 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
 @Composable
@@ -50,13 +52,13 @@ fun SettingsNotificationsScreen(
                 .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
         Text(
-            text = "Notifications",
+            text = stringResource(R.string.common_notifications),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Manage how Orange Admin alerts you.",
+            text = stringResource(R.string.sns_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -74,8 +76,8 @@ fun SettingsNotificationsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp), // Subtle spacing between items
             ) {
                 NotificationToggle(
-                    title = "Low Stock Alerts",
-                    subtitle = "Get notified when inventory is running dangerously low.",
+                    title = stringResource(R.string.sns_low_stock_alerts),
+                    subtitle = stringResource(R.string.sns_low_stock_alerts_subtitle),
                     checked = notificationPrefs.lowStockAlerts,
                     onCheckedChange = { mainViewModel.updateNotificationPreferences(lowStockAlerts = it) },
                 )
@@ -92,7 +94,7 @@ fun SettingsNotificationsScreen(
                 if (isGranted) {
                     mainViewModel.testNotification(context)
                 } else {
-                    mainViewModel.triggerEvent("Permission required to show notifications")
+                    mainViewModel.triggerEvent(context.getString(R.string.sns_permission_required))
                 }
             }
 
@@ -116,7 +118,7 @@ fun SettingsNotificationsScreen(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
-            Text("Test Low Stock Notification", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            Text(stringResource(R.string.sns_test_notification), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         }
     }
 }

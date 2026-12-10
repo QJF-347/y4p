@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -60,7 +61,7 @@ fun EmptyDashboard(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "No Branch Connected Yet",
+            text = stringResource(R.string.emd_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -70,9 +71,7 @@ fun EmptyDashboard(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text =
-                "To see real-time sales metrics, revenue analytics, and performance " +
-                    "reports, you need to create your first branch and add inventory items.",
+            text = stringResource(R.string.emd_message),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -94,12 +93,12 @@ fun EmptyDashboard(
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Create First Branch")
+                    Text(stringResource(R.string.emd_create_branch_cta))
                 }
             }
         } else {
             Text(
-                text = "Ask an owner to create the first branch.",
+                text = stringResource(R.string.emd_ask_owner),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

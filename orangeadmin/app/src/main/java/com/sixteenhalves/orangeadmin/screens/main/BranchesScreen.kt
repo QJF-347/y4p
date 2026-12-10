@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,7 +87,7 @@ fun BranchesScreen(
                         )
                     },
                     text = {
-                        Text("Add Branch", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                        Text(stringResource(R.string.brs_add_branch), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                     }
                 )
             }
@@ -102,13 +103,13 @@ fun BranchesScreen(
             item {
                 Column(modifier = Modifier.padding(bottom = 16.dp)) {
                     Text(
-                        text = "Branches",
+                        text = stringResource(R.string.brs_title),
                         style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Manage your store fronts and locations.",
+                        text = stringResource(R.string.brs_subtitle),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -244,7 +245,7 @@ private fun BranchCard(
                         IconButton(onClick = onDelete, modifier = Modifier.size(40.dp)) {
                             Icon(
                                 painter = painterResource(id = R.drawable.outline_delete_forever_24),
-                                contentDescription = "Delete ${branch.name}",
+                                contentDescription = stringResource(R.string.brs_delete_branch_desc, branch.name),
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -267,12 +268,12 @@ private fun BranchCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 BranchMetric(
-                    label = "Today's Sales",
+                    label = stringResource(R.string.common_todays_sales),
                     value = formatKes(stats.todaySalesCents),
                 )
                 BranchMetric(
-                    label = "POS Devices",
-                    value = "${stats.devicesCount} Active",
+                    label = stringResource(R.string.pds_pos_devices),
+                    value = stringResource(R.string.brs_devices_active, stats.devicesCount),
                     alignment = Alignment.End,
                 )
             }
@@ -305,7 +306,7 @@ private fun BranchMetric(
 private fun StatusBadge(isActive: Boolean) {
     val containerColor = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
     val contentColor = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    val text = if (isActive) "Active" else "Inactive"
+    val text = if (isActive) stringResource(R.string.common_active) else stringResource(R.string.common_inactive)
 
     Box(
         modifier =
@@ -340,13 +341,13 @@ private fun DeleteBranchDialog(
         },
         title = {
             Text(
-                text = "Delete '${branch.name}'?",
+                text = stringResource(R.string.brs_delete_confirm_title, branch.name),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
             )
         },
         text = {
             Text(
-                text = "This branch will be removed from your store list and its POS devices will stop syncing. Past sales history is kept.",
+                text = stringResource(R.string.brs_delete_confirm_message),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -357,12 +358,12 @@ private fun DeleteBranchDialog(
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
             ) {
-                Text("Delete", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                Text(stringResource(R.string.common_delete), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                Text(stringResource(R.string.common_cancel), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
         },
     )
@@ -394,7 +395,7 @@ private fun BranchesErrorState(
             )
             Spacer(modifier = Modifier.height(20.dp))
             Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
-                Text("Try again")
+                Text(stringResource(R.string.common_try_again))
             }
         }
     }
@@ -426,13 +427,13 @@ private fun EmptyBranchesState(
             )
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "No Branches Yet",
+                text = stringResource(R.string.brs_empty_title),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Add your store fronts here to manage them effectively.",
+                text = stringResource(R.string.brs_empty_message),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
@@ -444,11 +445,11 @@ private fun EmptyBranchesState(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Text("Create New Branch", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                    Text(stringResource(R.string.brs_create_new_branch), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                 }
             } else {
                 Text(
-                    text = "Ask an owner to create a branch.",
+                    text = stringResource(R.string.brs_ask_owner),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,

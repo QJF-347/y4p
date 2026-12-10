@@ -16,8 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sixteenhalves.orangeadmin.R
 
 @Composable
 fun SettingsAppDetailsScreen(modifier: Modifier = Modifier) {
@@ -29,13 +31,13 @@ fun SettingsAppDetailsScreen(modifier: Modifier = Modifier) {
                 .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
         Text(
-            text = "App Details",
+            text = stringResource(R.string.common_app_details),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "System information and app version.",
+            text = stringResource(R.string.sad_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -52,10 +54,13 @@ fun SettingsAppDetailsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp) // Spacing instead of explicit dividers
             ) {
-                DetailItem(label = "Application Name", value = "Orange Admin")
-                DetailItem(label = "Version", value = "1.0.0 (Build 100)")
-                DetailItem(label = "Device Model", value = "${Build.MANUFACTURER} ${Build.MODEL}")
-                DetailItem(label = "OS Version", value = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                DetailItem(label = stringResource(R.string.sad_app_name_label), value = stringResource(R.string.app_name))
+                DetailItem(label = stringResource(R.string.sad_version_label), value = stringResource(R.string.sad_version_value))
+                DetailItem(label = stringResource(R.string.sad_device_model_label), value = "${Build.MANUFACTURER} ${Build.MODEL}")
+                DetailItem(
+                    label = stringResource(R.string.sad_os_version_label),
+                    value = stringResource(R.string.sad_os_version_value, Build.VERSION.RELEASE, Build.VERSION.SDK_INT),
+                )
             }
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,7 +60,7 @@ fun EmptyInventory(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Your Inventory is Empty",
+            text = stringResource(R.string.emi_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -69,10 +70,7 @@ fun EmptyInventory(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text =
-                "Before adding items, ensure you have an active branch assigned. " +
-                    "Once your branch is ready, start stocking your products to track inventory " +
-                    "levels across channels.",
+            text = stringResource(R.string.emi_message),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -88,11 +86,11 @@ fun EmptyInventory(
                 Button(
                     onClick = { onNewBranch() },
                 ) {
-                    Text("Create new Branch and add Items")
+                    Text(stringResource(R.string.emi_create_branch_cta))
                 }
             } else {
                 Text(
-                    text = "Ask an owner to create a branch and add items.",
+                    text = stringResource(R.string.emi_ask_owner),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -18,9 +18,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.domain.UiState
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
@@ -74,7 +76,7 @@ fun InventoryScreen(
                             onClick = { mainViewModel.refreshInventory() },
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Text("Try again")
+                            Text(stringResource(R.string.common_try_again))
                         }
                     }
                 }

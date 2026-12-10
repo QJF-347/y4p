@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -92,7 +94,7 @@ fun BranchDetailScreen(
 
         is UiState.Empty -> {
             BranchDetailError(
-                message = "We couldn't find the details for this branch. It may have been removed or deactivated.",
+                message = stringResource(R.string.bds_not_found_message),
                 onRetry = { mainViewModel.openBranch(branchId) },
                 onBack = onBack,
                 modifier = modifier,
@@ -192,8 +194,8 @@ private fun SalesOverviewSection(detail: BranchDetail) {
     val stats = detail.stats
 
     SectionHeader(
-        title = "Sales Overview",
-        subtitle = "Today's performance at a glance",
+        title = stringResource(R.string.bds_sales_overview),
+        subtitle = stringResource(R.string.bds_sales_overview_subtitle),
     )
     Spacer(modifier = Modifier.height(20.dp))
     Row(
@@ -201,14 +203,14 @@ private fun SalesOverviewSection(detail: BranchDetail) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         MetricCard(
-            title = "Today's Sales",
+            title = stringResource(R.string.common_todays_sales),
             value = formatKes(stats.todaySalesCents),
             modifier = Modifier.weight(1f),
             isHero = true,
             iconRes = R.drawable.outline_bar_chart_24,
         )
         MetricCard(
-            title = "Total Devices",
+            title = stringResource(R.string.bds_total_devices),
             value = stats.devicesCount.toString(),
             modifier = Modifier.weight(1f),
             iconRes = R.drawable.baseline_point_of_sale_24,
@@ -224,8 +226,8 @@ private fun InventoryInsightsSection(detail: BranchDetail) {
     val lowStockCount = products.count { it.isLowStock }
 
     SectionHeader(
-        title = "Inventory Insights",
-        subtitle = "Stock levels and product performance",
+        title = stringResource(R.string.bds_inventory_insights),
+        subtitle = stringResource(R.string.bds_inventory_insights_subtitle),
     )
     Spacer(modifier = Modifier.height(20.dp))
     Row(
@@ -233,15 +235,15 @@ private fun InventoryInsightsSection(detail: BranchDetail) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         InsightCard(
-            title = "Total Stock",
+            title = stringResource(R.string.bds_total_stock),
             value = totalStock.toString(),
-            subtitle = "Units available",
+            subtitle = stringResource(R.string.bds_units_available),
             modifier = Modifier.weight(1f),
         )
         InsightCard(
-            title = "Low Stock",
+            title = stringResource(R.string.common_low_stock),
             value = lowStockCount.toString(),
-            subtitle = "Items depleting",
+            subtitle = stringResource(R.string.bds_items_depleting),
             isAlert = true,
             modifier = Modifier.weight(1f),
         )
@@ -252,15 +254,15 @@ private fun InventoryInsightsSection(detail: BranchDetail) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         InsightCard(
-            title = "Top Seller",
+            title = stringResource(R.string.bds_top_seller),
             value = topSeller?.name ?: "—",
-            subtitle = topSeller?.let { "${it.quantitySold} units sold" } ?: "No sales yet today",
+            subtitle = topSeller?.let { pluralStringResource(R.plurals.bds_units_sold, it.quantitySold, it.quantitySold) } ?: stringResource(R.string.bds_no_sales_today),
             modifier = Modifier.weight(1f),
         )
         InsightCard(
-            title = "Products",
+            title = stringResource(R.string.bds_products),
             value = products.size.toString(),
-            subtitle = "In catalog",
+            subtitle = stringResource(R.string.bds_in_catalog),
             modifier = Modifier.weight(1f),
         )
     }
@@ -295,7 +297,7 @@ private fun BranchDetailError(
                 )
                 Spacer(modifier = Modifier.height(24.dp))
                 Text(
-                    text = "Branch Not Found",
+                    text = stringResource(R.string.bds_not_found_title),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -313,14 +315,14 @@ private fun BranchDetailError(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(48.dp),
                     ) {
-                        Text("Try again", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                        Text(stringResource(R.string.common_try_again), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                     }
                     Button(
                         onClick = onBack,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(48.dp),
                     ) {
-                        Text("Return", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                        Text(stringResource(R.string.bds_return), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                     }
                 }
             }
@@ -335,11 +337,11 @@ private fun InventorySection(
     canManage: Boolean,
 ) {
     SectionHeaderWithAction(
-        title = "Inventory Management",
-        subtitle = "Track stock levels across products",
+        title = stringResource(R.string.bds_inventory_management),
+        subtitle = stringResource(R.string.bds_inventory_management_subtitle),
         showAction = canManage,
         iconRes = R.drawable.outline_add_24,
-        contentDescription = "Add Item",
+        contentDescription = stringResource(R.string.bds_add_item),
         onAction = onAddInventory,
     )
     Spacer(modifier = Modifier.height(20.dp))
@@ -353,7 +355,7 @@ private fun InventorySection(
         Column(modifier = Modifier.padding(20.dp)) {
             if (products.isEmpty()) {
                 Text(
-                    text = "No products have been added to this branch yet.",
+                    text = stringResource(R.string.bds_no_products),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(vertical = 16.dp),
@@ -389,20 +391,20 @@ private fun InventoryTableHeader() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Product",
+            text = stringResource(R.string.bds_col_product),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = "Stock",
+            text = stringResource(R.string.bds_col_stock),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(56.dp),
             textAlign = TextAlign.End,
         )
         Text(
-            text = "Price",
+            text = stringResource(R.string.bds_col_price),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(80.dp),
@@ -410,7 +412,7 @@ private fun InventoryTableHeader() {
         )
         Box(modifier = Modifier.width(88.dp)) {
             Text(
-                text = "Action",
+                text = stringResource(R.string.bds_col_action),
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterEnd),
@@ -489,7 +491,7 @@ private fun RestockButton(
                 contentColor = if (isLowStock) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer,
             ),
     ) {
-        Text("Restock", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+        Text(stringResource(R.string.bds_restock), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
     }
 }
 
@@ -505,11 +507,11 @@ private fun DevicesSection(
     var pendingDelete by remember { mutableStateOf<DeviceInfo?>(null) }
 
     SectionHeaderWithAction(
-        title = "POS Devices",
-        subtitle = "Manage connected point-of-sale terminals",
+        title = stringResource(R.string.pds_pos_devices),
+        subtitle = stringResource(R.string.bds_pos_devices_subtitle),
         showAction = canManage,
         iconRes = R.drawable.outline_add_24,
-        contentDescription = "Add Device",
+        contentDescription = stringResource(R.string.bds_add_device),
         onAction = onAddDevice,
     )
     Spacer(modifier = Modifier.height(20.dp))
@@ -530,10 +532,11 @@ private fun DevicesSection(
     }
 
     pendingRevoke?.let { device ->
+        val fallbackName = stringResource(R.string.bds_pos_device_fallback)
         DestructiveConfirmationDialog(
-            title = "Revoke device?",
-            message = "\"${device.name.ifBlank { "POS Device" }}\" (${device.code}) will stop accepting sales immediately. This cannot be undone from the app.",
-            confirmText = "Revoke",
+            title = stringResource(R.string.bds_revoke_device_title),
+            message = stringResource(R.string.bds_revoke_device_message, device.name.ifBlank { fallbackName }, device.code),
+            confirmText = stringResource(R.string.bds_revoke),
             onConfirm = {
                 pendingRevoke = null
                 onRevokeDevice(device)
@@ -543,10 +546,11 @@ private fun DevicesSection(
     }
 
     pendingDelete?.let { device ->
+        val fallbackName = stringResource(R.string.bds_pos_device_fallback)
         DestructiveConfirmationDialog(
-            title = "Delete device?",
-            message = "\"${device.name.ifBlank { "POS Device" }}\" (${device.code}) will be removed from this branch for good. Past sales stay on record.",
-            confirmText = "Delete",
+            title = stringResource(R.string.bds_delete_device_title),
+            message = stringResource(R.string.bds_delete_device_message, device.name.ifBlank { fallbackName }, device.code),
+            confirmText = stringResource(R.string.common_delete),
             onConfirm = {
                 pendingDelete = null
                 onDeleteDevice(device)
@@ -572,20 +576,20 @@ private fun EmptyDevicesCard(onAddDevice: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "No POS Devices",
+                text = stringResource(R.string.bds_no_devices_title),
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "You haven't added any POS devices to this branch yet.",
+                text = stringResource(R.string.bds_no_devices_message),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Add your first device to start accepting sales.",
+                text = stringResource(R.string.bds_no_devices_hint),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
@@ -596,7 +600,7 @@ private fun EmptyDevicesCard(onAddDevice: () -> Unit) {
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(48.dp),
             ) {
-                Text("Add POS Device", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                Text(stringResource(R.string.bds_add_pos_device), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
         }
     }
@@ -642,7 +646,7 @@ private fun DeviceCard(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = device.name.ifBlank { "POS Device" },
+                    text = device.name.ifBlank { stringResource(R.string.bds_pos_device_fallback) },
                     fontWeight = FontWeight.ExtraBold,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -673,7 +677,7 @@ private fun DeviceCard(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     ) {
                         Text(
-                            text = "Revoke",
+                            text = stringResource(R.string.bds_revoke),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         )
@@ -686,7 +690,7 @@ private fun DeviceCard(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     ) {
                         Text(
-                            text = "Delete",
+                            text = stringResource(R.string.common_delete),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         )
@@ -701,7 +705,7 @@ private fun DeviceCard(
 private fun DeviceStatusChip(isRevoked: Boolean) {
     val chipColor = if (isRevoked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
     val chipTextColor = if (isRevoked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
-    val label = if (isRevoked) "Revoked" else "Active"
+    val label = if (isRevoked) stringResource(R.string.bds_revoked) else stringResource(R.string.common_active)
 
     Box(
         modifier = Modifier
@@ -785,7 +789,7 @@ private fun SectionHeaderWithAction(
 @Composable
 private fun StatusIndicator(isActive: Boolean) {
     val color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    val text = if (isActive) "Active" else "Inactive"
+    val text = if (isActive) stringResource(R.string.common_active) else stringResource(R.string.common_inactive)
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
         Box(
@@ -940,29 +944,30 @@ private fun DestructiveConfirmationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text(stringResource(R.string.common_cancel))
             }
         },
     )
 }
 private data class LastSeenState(val label: String, val stale: Boolean)
 
+@Composable
 private fun lastSeenState(iso: String?): LastSeenState {
-    if (iso.isNullOrBlank()) return LastSeenState("Never synced", stale = true)
+    if (iso.isNullOrBlank()) return LastSeenState(stringResource(R.string.bds_never_synced), stale = true)
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val seen =
             runCatching { java.time.OffsetDateTime.parse(iso).toInstant() }.getOrNull()
-                ?: return LastSeenState("Never synced", stale = true)
+                ?: return LastSeenState(stringResource(R.string.bds_never_synced), stale = true)
         val minutes = java.time.Duration.between(seen, java.time.Instant.now()).toMinutes().coerceAtLeast(0)
         val label =
             when {
-                minutes < 1 -> "Seen just now"
-                minutes < 60 -> "Seen ${minutes}m ago"
-                minutes < 24 * 60 -> "Seen ${minutes / 60}h ago"
-                else -> "Seen ${minutes / (24 * 60)}d ago"
+                minutes < 1 -> stringResource(R.string.bds_seen_just_now)
+                minutes < 60 -> stringResource(R.string.bds_seen_minutes_ago, minutes)
+                minutes < 24 * 60 -> stringResource(R.string.bds_seen_hours_ago, minutes / 60)
+                else -> stringResource(R.string.bds_seen_days_ago, minutes / (24 * 60))
             }
         LastSeenState(label, stale = minutes >= 24 * 60)
     } else {
-        LastSeenState("Active", stale = false)
+        LastSeenState(stringResource(R.string.common_active), stale = false)
     }
 }

@@ -17,8 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
 
 @Composable
@@ -37,12 +39,12 @@ fun BranchNameScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Create a New Branch",
+            text = stringResource(R.string.bns_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Give your new branch a recognizable name.",
+            text = stringResource(R.string.bns_subtitle),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -52,8 +54,8 @@ fun BranchNameScreen(
         SharedTextField(
             value = branchName,
             onValueChange = { branchName = it },
-            label = "Branch Name",
-            placeHolderText = "e.g. Downtown Store",
+            label = stringResource(R.string.bns_branch_name_label),
+            placeHolderText = stringResource(R.string.bns_branch_name_placeholder),
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -66,7 +68,7 @@ fun BranchNameScreen(
                     .height(52.dp),
             enabled = branchName.isNotBlank(),
         ) {
-            Text("Select Location", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.bns_select_location), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,7 +58,7 @@ fun SettingsScreen(
     val scrollState = rememberScrollState()
     val user by mainViewModel.user.collectAsStateWithLifecycle()
 
-    val userName = user?.name ?: "Admin User"
+    val userName = user?.name ?: stringResource(R.string.set_default_user_name)
     val userEmail = user?.email ?: "admin@company.com"
     val userRole = user?.role?.lowercase()?.replaceFirstChar { it.uppercase() }
     // The v1 backend exposes no profile-update endpoint, so the avatar is display-only.
@@ -72,13 +73,13 @@ fun SettingsScreen(
                 .padding(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 96.dp),
     ) {
         Text(
-            text = "Settings",
+            text = stringResource(R.string.set_title),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Manage your preferences, payments and account.",
+            text = stringResource(R.string.set_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -94,47 +95,47 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        SettingsSection(title = "Preferences") {
+        SettingsSection(title = stringResource(R.string.set_section_preferences)) {
             SettingsListItem(
                 iconResId = R.drawable.outline_format_paint_24,
-                title = "Theme",
-                subtitle = "Light / Dark / System Default",
+                title = stringResource(R.string.sts_theme),
+                subtitle = stringResource(R.string.set_theme_subtitle),
                 onClick = onNavigateTheme,
             )
             SettingsDivider()
             SettingsListItem(
                 iconResId = R.drawable.outline_add_alert_24,
-                title = "Notifications",
-                subtitle = "Alerts for important store events",
+                title = stringResource(R.string.common_notifications),
+                subtitle = stringResource(R.string.set_notifications_subtitle),
                 onClick = onNavigateNotifications,
             )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        SettingsSection(title = "Store") {
+        SettingsSection(title = stringResource(R.string.set_section_store)) {
             SettingsListItem(
                 iconResId = R.drawable.outline_attach_money_24,
-                title = "Payment Settings",
-                subtitle = "M-Pesa / Daraja details (stored on this device)",
+                title = stringResource(R.string.common_payment_settings),
+                subtitle = stringResource(R.string.set_payment_subtitle),
                 onClick = onNavigatePaymentSettings,
             )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        SettingsSection(title = "Account") {
+        SettingsSection(title = stringResource(R.string.set_section_account)) {
             SettingsListItem(
                 iconResId = R.drawable.outline_manage_accounts_24,
-                title = "Manage your Account",
-                subtitle = "Delete / log out from your account",
+                title = stringResource(R.string.set_manage_account),
+                subtitle = stringResource(R.string.set_manage_account_subtitle),
                 onClick = onNavigateAccountDetails,
             )
             SettingsDivider()
             SettingsListItem(
                 iconResId = R.drawable.baseline_info_24,
-                title = "App Details",
-                subtitle = "Version 1.0.0",
+                title = stringResource(R.string.common_app_details),
+                subtitle = stringResource(R.string.set_version),
                 onClick = onNavigateAppDetails,
             )
         }
@@ -142,7 +143,7 @@ fun SettingsScreen(
         Spacer(modifier = Modifier.height(28.dp))
 
         Text(
-            text = "Orange Admin · Version 1.0.0",
+            text = stringResource(R.string.set_footer_version),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
@@ -181,7 +182,7 @@ private fun ProfileCard(
             ) {
                 AsyncImage(
                     model = imageUrl,
-                    contentDescription = "Profile Avatar",
+                    contentDescription = stringResource(R.string.set_profile_avatar_desc),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )

@@ -48,6 +48,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -193,8 +195,8 @@ fun BranchAddInventoryScreen(
 
             is UiState.Empty -> {
                 EmptyStateView(
-                    title = "No Products in Branch",
-                    message = "This branch doesn't have any catalog items yet. Add your first item to start tracking inventory.",
+                    title = stringResource(R.string.bai_no_products_title),
+                    message = stringResource(R.string.bai_no_products_message),
                     canManage = canManage,
                     onAddNewItem = onAddNewItem,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -204,8 +206,8 @@ fun BranchAddInventoryScreen(
             is UiState.Ready -> {
                 if (displayItems.isEmpty()) {
                     EmptyStateView(
-                        title = "Inventory is Empty",
-                        message = "All products have been removed or none were added yet.",
+                        title = stringResource(R.string.bai_empty_title),
+                        message = stringResource(R.string.bai_empty_message),
                         canManage = canManage,
                         onAddNewItem = onAddNewItem,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -292,14 +294,14 @@ private fun TopInventoryBar(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.outline_arrow_back_24),
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.common_back),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column {
                 Text(
-                    text = "Inventory",
+                    text = stringResource(R.string.common_inventory),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -325,7 +327,7 @@ private fun TopInventoryBar(
                     shape = RoundedCornerShape(12.dp),
                 ) {
                     Text(
-                        text = "New Product",
+                        text = stringResource(R.string.bai_new_product),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -350,7 +352,7 @@ private fun TopInventoryBar(
                         )
                     } else {
                         Text(
-                            text = if (hasChanges) "Save ($modifiedCount)" else "Save",
+                            text = if (hasChanges) stringResource(R.string.bai_save_count, modifiedCount) else stringResource(R.string.common_save),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }
@@ -375,11 +377,11 @@ private fun InventorySearchBar(
     OutlinedTextField(
         value = searchQuery,
         onValueChange = onSearchQueryChange,
-        placeholder = { Text("Search") },
+        placeholder = { Text(stringResource(R.string.bai_search)) },
         leadingIcon = {
             Icon(
                 painter = painterResource(id = R.drawable.baseline_search_24),
-                contentDescription = "Search",
+                contentDescription = stringResource(R.string.bai_search),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
@@ -389,7 +391,7 @@ private fun InventorySearchBar(
                 IconButton(onClick = { onSearchQueryChange("") }) {
                     Icon(
                         painter = painterResource(id = R.drawable.baseline_close_24),
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(R.string.bai_clear),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -487,7 +489,7 @@ private fun InventoryAdjustmentCard(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.outline_delete_forever_24),
-                            contentDescription = "Remove Item",
+                            contentDescription = stringResource(R.string.bai_remove_item),
                             tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
                             modifier = Modifier.size(22.dp),
                         )
@@ -508,7 +510,7 @@ private fun InventoryAdjustmentCard(
                         color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Text(
-                            text = "Was $originalStock → Now $currentQuantity (${if (diff > 0) "+$diff" else "$diff"})",
+                            text = stringResource(R.string.bai_stock_diff, originalStock, currentQuantity, if (diff > 0) "+$diff" else "$diff"),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -520,7 +522,7 @@ private fun InventoryAdjustmentCard(
                         modifier = Modifier.height(32.dp),
                     ) {
                         Text(
-                            text = "Reset",
+                            text = stringResource(R.string.bai_reset),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         )
                     }
@@ -561,7 +563,7 @@ private fun InventoryAdjustmentCard(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.outline_remove_24),
-                            contentDescription = "Decrease",
+                            contentDescription = stringResource(R.string.bai_decrease),
                             tint =
                                 if (currentQuantity > 0) {
                                     MaterialTheme.colorScheme.onSurface
@@ -633,7 +635,7 @@ private fun InventoryAdjustmentCard(
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.baseline_add_circle_outline_24),
-                            contentDescription = "Increase",
+                            contentDescription = stringResource(R.string.bai_increase),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(22.dp),
                         )
@@ -642,7 +644,7 @@ private fun InventoryAdjustmentCard(
             } else {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Stock: $currentQuantity units",
+                    text = pluralStringResource(R.plurals.bai_stock_units, currentQuantity, currentQuantity),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -663,13 +665,13 @@ private fun InventoryAdjustmentCard(
             },
             title = {
                 Text(
-                    text = "Remove '${item.name}'?",
+                    text = stringResource(R.string.bai_remove_confirm_title, item.name),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 )
             },
             text = {
                 Text(
-                    text = "This will remove the product from this branch catalog. Past sales history will remain intact.",
+                    text = stringResource(R.string.bai_remove_confirm_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -683,12 +685,12 @@ private fun InventoryAdjustmentCard(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 ) {
-                    Text("Remove", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                    Text(stringResource(R.string.common_remove), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                    Text(stringResource(R.string.common_cancel), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                 }
             },
         )
@@ -730,7 +732,7 @@ private fun EmptyStateView(
                 onClick = onAddNewItem,
                 shape = RoundedCornerShape(12.dp),
             ) {
-                Text("Add Product")
+                Text(stringResource(R.string.bai_add_product))
             }
         }
     }
@@ -755,13 +757,13 @@ private fun SearchEmptyView(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "No results for \"$query\"",
+            text = stringResource(R.string.bai_no_search_results, query),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(6.dp))
         TextButton(onClick = onClearSearch) {
-            Text("Clear Search")
+            Text(stringResource(R.string.bai_clear_search))
         }
     }
 }
@@ -785,7 +787,7 @@ private fun FailedStateView(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Couldn't Load Inventory",
+            text = stringResource(R.string.bai_load_failed),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -798,7 +800,7 @@ private fun FailedStateView(
         )
         Spacer(modifier = Modifier.height(20.dp))
         Button(onClick = onRetry, shape = RoundedCornerShape(12.dp)) {
-            Text("Try again")
+            Text(stringResource(R.string.common_try_again))
         }
     }
 }

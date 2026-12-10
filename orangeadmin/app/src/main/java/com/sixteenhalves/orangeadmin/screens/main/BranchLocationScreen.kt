@@ -17,8 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.components.shared.SharedTextField
 
 @Composable
@@ -39,12 +41,12 @@ fun BranchLocationScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Set Location",
+            text = stringResource(R.string.bls_title),
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Enter the location details for this branch.",
+            text = stringResource(R.string.bls_subtitle),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -54,8 +56,8 @@ fun BranchLocationScreen(
         SharedTextField(
             value = county,
             onValueChange = { county = it },
-            label = "County",
-            placeHolderText = "e.g. Nairobi",
+            label = stringResource(R.string.bls_county_label),
+            placeHolderText = stringResource(R.string.bls_county_placeholder),
         )
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -63,8 +65,8 @@ fun BranchLocationScreen(
         SharedTextField(
             value = constituency,
             onValueChange = { constituency = it },
-            label = "Constituency",
-            placeHolderText = "e.g. Westlands",
+            label = stringResource(R.string.bls_constituency_label),
+            placeHolderText = stringResource(R.string.bls_constituency_placeholder),
         )
         
         Spacer(modifier = Modifier.height(16.dp))
@@ -72,8 +74,8 @@ fun BranchLocationScreen(
         SharedTextField(
             value = ward,
             onValueChange = { ward = it },
-            label = "Ward",
-            placeHolderText = "e.g. Parklands",
+            label = stringResource(R.string.bls_ward_label),
+            placeHolderText = stringResource(R.string.bls_ward_placeholder),
         )
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -88,7 +90,7 @@ fun BranchLocationScreen(
                     .height(52.dp),
             enabled = county.isNotBlank() && constituency.isNotBlank() && ward.isNotBlank()
         ) {
-            Text("Save Branch", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.bls_save_branch), style = MaterialTheme.typography.titleMedium)
         }
     }
 }

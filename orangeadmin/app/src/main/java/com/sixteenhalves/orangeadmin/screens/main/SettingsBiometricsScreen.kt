@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
@@ -67,13 +68,13 @@ fun SettingsBiometricsScreen(
                 .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
         Text(
-            text = "Biometrics",
+            text = stringResource(R.string.sbs_title),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Secure your dashboard using strong biometrics (Class 3), such as a registered fingerprint.",
+            text = stringResource(R.string.sbs_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -98,13 +99,13 @@ fun SettingsBiometricsScreen(
                     modifier = Modifier.weight(1f).padding(end = 24.dp),
                 ) {
                     Text(
-                        text = "Enable Biometric Login",
+                        text = stringResource(R.string.sbs_enable_biometric_login),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (isEnabled) "Active" else "Inactive",
+                        text = if (isEnabled) stringResource(R.string.common_active) else stringResource(R.string.common_inactive),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = if (isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -147,15 +148,14 @@ fun SettingsBiometricsScreen(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Strong Biometrics Required",
+                            text = stringResource(R.string.sbs_strong_biometrics_required),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = MaterialTheme.colorScheme.onErrorContainer,
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Orange Admin requires a Class 3 strong biometric to protect sensitive business data.\n" +
-                               "Please ensure you have a secure fingerprint enrolled on this device.",
+                        text = stringResource(R.string.sbs_strong_biometrics_message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.9f),
                     )
@@ -174,7 +174,7 @@ fun SettingsBiometricsScreen(
                             ),
                     ) {
                         Text(
-                            "Set Up Fingerprint",
+                            stringResource(R.string.sbs_setup_fingerprint),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         )
                     }
@@ -197,13 +197,13 @@ fun SettingsBiometricsScreen(
             },
             title = {
                 Text(
-                    text = "Disable Biometrics?",
+                    text = stringResource(R.string.sbs_disable_title),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 )
             },
             text = {
                 Text(
-                    text = "If you disable biometric login, you will need to enter your password every time you access the dashboard.",
+                    text = stringResource(R.string.sbs_disable_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -216,14 +216,14 @@ fun SettingsBiometricsScreen(
                     },
                     shape = RoundedCornerShape(12.dp),
                 ) {
-                    Text("Disable", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                    Text(stringResource(R.string.sbs_disable), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showUnenrollDialog = false },
                 ) {
-                    Text("Cancel", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                    Text(stringResource(R.string.common_cancel), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                 }
             },
         )

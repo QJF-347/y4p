@@ -34,9 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sixteenhalves.orangeadmin.R
 import com.sixteenhalves.orangeadmin.domain.BranchComparisonRow
 import com.sixteenhalves.orangeadmin.domain.BranchOverview
 import com.sixteenhalves.orangeadmin.domain.SalesTrend
@@ -88,13 +92,13 @@ fun ReportsScreen(
                 .padding(horizontal = 20.dp, vertical = 24.dp),
     ) {
         Text(
-            text = "Reports",
+            text = stringResource(R.string.rep_title),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "Paid sales over whole UTC days, straight from the server ledger.",
+            text = stringResource(R.string.rep_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -106,16 +110,22 @@ fun ReportsScreen(
                 FilterChip(
                     selected = days == window,
                     onClick = { days = window },
-                    label = { Text("$window days") },
+                    label = { Text(stringResource(R.string.rep_days_window, window)) },
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        SectionCard(title = "Sales trend") {
+        SectionCard(title = stringResource(R.string.rep_sales_trend)) {
             if (branches.isEmpty()) {
-                ReportMessage(if (branchesState is UiState.Failed) "Couldn't load branches" else "Loading branches…")
+                ReportMessage(
+                    if (branchesState is UiState.Failed) {
+                        stringResource(R.string.rep_load_branches_failed)
+                    } else {
+                        stringResource(R.string.rep_loading_branches)
+                    },
+                )
             } else {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -135,24 +145,24 @@ fun ReportsScreen(
                     is UiState.Loading -> ReportLoading()
                     is UiState.Failed -> ReportMessage(state.message)
                     is UiState.Ready -> SalesTrendContent(state.value)
-                    UiState.Empty -> ReportMessage("No sales yet")
+                    UiState.Empty -> ReportMessage(stringResource(R.string.rep_no_sales_yet))
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        SectionCard(title = "Branch comparison · last $days days") {
+        SectionCard(title = stringResource(R.string.rep_branch_comparison, days)) {
             when (val state = comparisonState) {
                 is UiState.Loading -> ReportLoading()
                 is UiState.Failed -> ReportMessage(state.message)
                 is UiState.Ready ->
                     if (state.value.isEmpty()) {
-                        ReportMessage("No branches to compare")
+                        ReportMessage(stringResource(R.string.rep_no_branches_compare))
                     } else {
                         ComparisonContent(state.value)
                     }
-                UiState.Empty -> ReportMessage("No branches to compare")
+                UiState.Empty -> ReportMessage(stringResource(R.string.rep_no_branches_compare))
             }
         }
 
@@ -165,7 +175,7 @@ private fun SalesTrendContent(trend: SalesTrend) {
     val totalCents = trend.points.sumOf { it.salesTotalCents }
     val totalSales = trend.points.sumOf { it.salesCount }
     Text(
-        text = "${trend.branchName}: ${formatKes(totalCents)} from $totalSales sales",
+        text = pluralStringResource(R.plurals.rep_sales_summary, totalSales, trend.branchName, formatKes(totalCents), totalSales),
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
     )
@@ -173,7 +183,7 @@ private fun SalesTrendContent(trend: SalesTrend) {
 
     val maxCents = trend.points.maxOfOrNull { it.salesTotalCents } ?: 0L
     if (maxCents <= 0L) {
-        ReportMessage("No paid sales in this window")
+        ReportMessage(stringResource(R.string.rep_no_paid_sales))
         return
     }
 
@@ -212,7 +222,7 @@ private fun SalesTrendContent(trend: SalesTrend) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = "Peak ${formatKes(maxCents)}",
+            text = stringResource(R.string.rep_peak, formatKes(maxCents)),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -261,7 +271,7 @@ private fun ComparisonContent(rows: List<BranchComparisonRow>) {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${row.salesCount} sales · ${row.lowStockItems} low stock · ${row.devicesCount} devices",
+                    text = stringResource(R.string.rep_comparison_metrics, row.salesCount, row.lowStockItems, row.devicesCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -310,11 +320,12 @@ private fun ReportMessage(message: String) {
 }
 
 /** "2026-11-25" -> "Nov 25". */
+@Composable
 private fun shortDate(isoDate: String): String {
     val parts = isoDate.split("-")
     if (parts.size != 3) return isoDate
     val month =
-        listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        stringArrayResource(R.array.rep_months_short)
             .getOrNull(parts[1].toIntOrNull()?.minus(1) ?: -1)
             ?: return isoDate
     return "$month ${parts[2].trimStart('0')}"

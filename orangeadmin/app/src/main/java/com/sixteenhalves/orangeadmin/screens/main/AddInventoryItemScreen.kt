@@ -56,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -113,13 +114,13 @@ fun AddInventoryItemScreen(
                 if (bytes == null) {
                     imageUri = null
                     imageBytes = null
-                    imageError = "Couldn't read that image"
+                    imageError = context.getString(R.string.aii_image_read_error)
                     return@launch
                 }
                 if (bytes.size > MAX_IMAGE_BYTES) {
                     imageUri = null
                     imageBytes = null
-                    imageError = "Choose an image under 2 MB"
+                    imageError = context.getString(R.string.aii_image_too_large)
                     return@launch
                 }
                 imageMimeType = loaded.first
@@ -240,7 +241,7 @@ fun AddInventoryItemScreen(
                     ),
             ) {
                 Text(
-                    text = "Add to Branch Catalog",
+                    text = stringResource(R.string.aii_add_to_catalog),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 )
             }
@@ -278,19 +279,19 @@ private fun TopFormBar(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.outline_arrow_back_24),
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.common_back),
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column {
                 Text(
-                    text = "New Product",
+                    text = stringResource(R.string.bai_new_product),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Catalog Inventory",
+                    text = stringResource(R.string.aii_catalog_inventory),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -304,7 +305,7 @@ private fun TopFormBar(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(
-                text = "Save",
+                text = stringResource(R.string.common_save),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             )
         }
@@ -366,8 +367,8 @@ private fun BranchSection(
 ) {
     Column {
         SectionHeader(
-            title = "Target Branch",
-            subtitle = "Where this stock will be allocated",
+            title = stringResource(R.string.aii_target_branch),
+            subtitle = stringResource(R.string.aii_target_branch_subtitle),
         )
 
         ModernCard {
@@ -378,10 +379,10 @@ private fun BranchSection(
                 onExpandedChange = { if (branches.isNotEmpty()) branchExpanded = it },
             ) {
                 OutlinedTextField(
-                    value = selectedBranch?.name ?: "Select a Branch",
+                    value = selectedBranch?.name ?: stringResource(R.string.aii_select_branch),
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Branch Location") },
+                    label = { Text(stringResource(R.string.aii_branch_location)) },
                     trailingIcon = {
                         ExposedDropdownMenuDefaults.TrailingIcon(expanded = branchExpanded)
                     },
@@ -428,7 +429,7 @@ private fun BranchSection(
 
             if (branches.isEmpty()) {
                 Spacer(modifier = Modifier.height(10.dp))
-                FieldError(message = "Create a branch first before adding products.")
+                FieldError(message = stringResource(R.string.aii_create_branch_first))
             }
         }
     }
@@ -443,16 +444,16 @@ private fun ProductDetailsSection(
 ) {
     Column {
         SectionHeader(
-            title = "Product Details",
-            subtitle = "Identify your inventory item",
+            title = stringResource(R.string.aii_product_details),
+            subtitle = stringResource(R.string.aii_product_details_subtitle),
         )
 
         ModernCard {
             SharedTextField(
                 value = itemName,
                 onValueChange = onItemNameChange,
-                label = "Item Name *",
-                placeHolderText = "e.g. Navel Oranges, Grade A",
+                label = stringResource(R.string.aii_item_name_label),
+                placeHolderText = stringResource(R.string.aii_item_name_placeholder),
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -460,8 +461,8 @@ private fun ProductDetailsSection(
             SharedTextField(
                 value = itemCategory,
                 onValueChange = onItemCategoryChange,
-                label = "Category (Optional)",
-                placeHolderText = "e.g. Fresh Produce, Dairy",
+                label = stringResource(R.string.aii_category_label),
+                placeHolderText = stringResource(R.string.aii_category_placeholder),
             )
         }
     }
@@ -480,8 +481,8 @@ private fun ProductImageSection(
 ) {
     Column {
         SectionHeader(
-            title = "Product Image",
-            subtitle = "Upload a photo or link one hosted elsewhere",
+            title = stringResource(R.string.aii_product_image),
+            subtitle = stringResource(R.string.aii_product_image_subtitle),
         )
 
         ModernCard {
@@ -505,7 +506,7 @@ private fun ProductImageSection(
                     if (preview != null) {
                         AsyncImage(
                             model = preview,
-                            contentDescription = "Product image preview",
+                            contentDescription = stringResource(R.string.aii_image_preview_desc),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -520,15 +521,15 @@ private fun ProductImageSection(
                         shape = RoundedCornerShape(12.dp),
                     ) {
                         Text(
-                            text = "Choose image",
+                            text = stringResource(R.string.aii_choose_image),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         )
                     }
                     if (imageUri != null || imageLink.isNotBlank()) {
-                        TextButton(onClick = onClearImage) { Text("Remove") }
+                        TextButton(onClick = onClearImage) { Text(stringResource(R.string.common_remove)) }
                     }
                     Text(
-                        text = "JPEG, PNG, WebP or GIF · up to 2 MB",
+                        text = stringResource(R.string.aii_image_formats_hint),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -540,7 +541,7 @@ private fun ProductImageSection(
             SharedTextField(
                 value = imageLink,
                 onValueChange = onImageLinkChange,
-                label = "Or paste an image link",
+                label = stringResource(R.string.aii_image_link_label),
                 placeHolderText = "https://…",
             )
 
@@ -565,8 +566,8 @@ private fun PricingStockSection(
 ) {
     Column {
         SectionHeader(
-            title = "Pricing & Inventory",
-            subtitle = "Set unit price and opening stock levels",
+            title = stringResource(R.string.aii_pricing_inventory),
+            subtitle = stringResource(R.string.aii_pricing_inventory_subtitle),
         )
 
         ModernCard {
@@ -578,13 +579,13 @@ private fun PricingStockSection(
                     SharedTextField(
                         value = price,
                         onValueChange = onPriceChange,
-                        label = "Price *",
+                        label = stringResource(R.string.aii_price_label),
                         placeHolderText = "0.00",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
                     if (showPriceError) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        FieldError(message = "Enter valid price > 0")
+                        FieldError(message = stringResource(R.string.aii_price_error))
                     }
                 }
 
@@ -592,13 +593,13 @@ private fun PricingStockSection(
                     SharedTextField(
                         value = initialQuantity,
                         onValueChange = onQuantityChange,
-                        label = "Quantity *",
+                        label = stringResource(R.string.aii_quantity_label),
                         placeHolderText = "0",
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                     if (showQuantityError) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        FieldError(message = "Enter valid whole count")
+                        FieldError(message = stringResource(R.string.aii_quantity_error))
                     }
                 }
             }
@@ -631,7 +632,7 @@ private fun PricingStockSection(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Initial Batch Value",
+                                text = stringResource(R.string.aii_initial_batch_value),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                             )

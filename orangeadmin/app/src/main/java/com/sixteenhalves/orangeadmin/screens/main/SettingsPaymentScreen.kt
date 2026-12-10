@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -62,14 +63,13 @@ fun SettingsPaymentScreen(
                 .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
         Text(
-            text = "Payment Settings",
+            text = stringResource(R.string.common_payment_settings),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "M-Pesa and Daraja details kept on this device for a future deployment. " +
-                "They are not sent to the server and do not change how payments work yet.",
+            text = stringResource(R.string.sps_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -84,42 +84,42 @@ fun SettingsPaymentScreen(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 PaymentField(
-                    label = "Paybill number",
+                    label = stringResource(R.string.sps_paybill_number),
                     value = draft.paybillNumber,
                     onValueChange = { draft = draft.copy(paybillNumber = it) },
                     keyboardType = KeyboardType.Number,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PaymentField(
-                    label = "Buy Goods till number",
+                    label = stringResource(R.string.sps_buy_goods_till),
                     value = draft.buyGoodsTill,
                     onValueChange = { draft = draft.copy(buyGoodsTill = it) },
                     keyboardType = KeyboardType.Number,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PaymentField(
-                    label = "Daraja consumer key",
+                    label = stringResource(R.string.sps_consumer_key),
                     value = draft.consumerKey,
                     onValueChange = { draft = draft.copy(consumerKey = it) },
                     masked = true,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PaymentField(
-                    label = "Daraja consumer secret",
+                    label = stringResource(R.string.sps_consumer_secret),
                     value = draft.consumerSecret,
                     onValueChange = { draft = draft.copy(consumerSecret = it) },
                     masked = true,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PaymentField(
-                    label = "Daraja passkey",
+                    label = stringResource(R.string.sps_passkey),
                     value = draft.passkey,
                     onValueChange = { draft = draft.copy(passkey = it) },
                     masked = true,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PaymentField(
-                    label = "Shortcode",
+                    label = stringResource(R.string.sps_shortcode),
                     value = draft.shortcode,
                     onValueChange = { draft = draft.copy(shortcode = it) },
                     keyboardType = KeyboardType.Number,
@@ -132,12 +132,12 @@ fun SettingsPaymentScreen(
         Button(
             onClick = {
                 mainViewModel.updatePaymentSettings(draft)
-                Toast.makeText(context, "Saved on this device", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.sps_saved_toast), Toast.LENGTH_SHORT).show()
             },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
         ) {
-            Text("Save")
+            Text(stringResource(R.string.common_save))
         }
 
         Spacer(modifier = Modifier.height(80.dp))
@@ -173,7 +173,7 @@ private fun PaymentField(
                             painterResource(
                                 if (revealed) R.drawable.baseline_visibility_off_24 else R.drawable.baseline_visibility_24,
                             ),
-                        contentDescription = if (revealed) "Hide $label" else "Show $label",
+                        contentDescription = if (revealed) stringResource(R.string.sps_hide_field, label) else stringResource(R.string.sps_show_field, label),
                     )
                 }
             }

@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.capitalize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
@@ -67,15 +68,15 @@ fun PopulatedInventory(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 InventoryOverviewCard(
-                    title = "Total Items",
+                    title = stringResource(R.string.pin_total_items),
                     value = totalUnits.toString(),
-                    subtitle = "In Stock",
+                    subtitle = stringResource(R.string.pin_in_stock),
                     modifier = Modifier.weight(1f),
                 )
                 InventoryOverviewCard(
-                    title = "Low Stock",
+                    title = stringResource(R.string.common_low_stock),
                     value = lowStockCount.toString(),
-                    subtitle = "Needs Attention",
+                    subtitle = stringResource(R.string.pin_needs_attention),
                     isAlert = lowStockCount > 0,
                     modifier = Modifier.weight(1f),
                 )
@@ -99,7 +100,7 @@ fun PopulatedInventory(
                             ),
                     ) {
                         Text(
-                            text = "Add New Products",
+                            text = stringResource(R.string.pin_add_new_products),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         )
                     }
@@ -111,7 +112,7 @@ fun PopulatedInventory(
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Text(
-                        text = "Re-Stock Branch Products",
+                        text = stringResource(R.string.pin_restock_branch_products),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     )
                 }
@@ -125,7 +126,7 @@ fun PopulatedInventory(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "All Products",
+                    text = stringResource(R.string.pin_all_products),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -147,13 +148,13 @@ fun PopulatedInventory(
 private fun InventoryHeader() {
     Column(modifier = Modifier.padding(bottom = 8.dp)) {
         Text(
-            text = "Inventory",
+            text = stringResource(R.string.common_inventory),
             style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Black),
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Manage your products, pricing, and stock levels.",
+            text = stringResource(R.string.pin_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -263,7 +264,7 @@ private fun ProductCard(product: InventoryProduct) {
                         listOfNotNull(
                             product.categoryName.takeUnless { it.isBlank() },
                             product.branchName.takeUnless { it.isBlank() },
-                        ).joinToString(" · ").ifBlank { "Uncategorized" },
+                        ).joinToString(" · ").ifBlank { stringResource(R.string.pin_uncategorized) },
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
@@ -308,7 +309,7 @@ private fun StockBadge(
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = if (isLowStock) "$stock left · Low" else "$stock in stock",
+            text = if (isLowStock) stringResource(R.string.pin_stock_left_low, stock) else stringResource(R.string.pin_stock_in_stock, stock),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = contentColor,
         )
