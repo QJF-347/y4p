@@ -322,4 +322,7 @@
     <string name="bns_branch_name_label">Branch Name</string>
     <string name="bns_branch_name_placeholder">e.g. Kiambu Store</string>
     <string name="bns_select_location">Select Location</string>
+    <string name="sls_title">Language</string>
+    <string name="sls_subtitle">Select the default language to use in this application</string>
+    <string name="sls_select_language">Select Language</string>
 </resources>

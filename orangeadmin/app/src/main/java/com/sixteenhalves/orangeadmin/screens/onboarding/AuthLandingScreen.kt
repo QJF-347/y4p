@@ -48,7 +48,7 @@ fun AuthLandingScreen(
             val titleString =
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)) {
-                        append(stringResource(R.string.als_cta_1text))
+                        append(stringResource(R.string.als_cta_1text) + " ")
                     }
                     withStyle(
                         SpanStyle(
@@ -57,7 +57,7 @@ fun AuthLandingScreen(
                             color = MaterialTheme.colorScheme.primary,
                         ),
                     ) {
-                        append(stringResource(R.string.als_cta_1text))
+                        append(stringResource(R.string.als_cta_2text) + " ")
                     }
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)) {
                         append(stringResource(R.string.als_cta_3text))

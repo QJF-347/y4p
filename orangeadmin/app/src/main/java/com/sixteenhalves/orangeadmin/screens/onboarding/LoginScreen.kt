@@ -118,10 +118,12 @@ fun LoginScreen(
                                 KeyboardActions(
                                     onDone = {
                                         if (state.canProceed && !submitting) {
-                                            authViewModel.loginToServer(
-                                                email = state.email.trim(),
-                                                password = state.password,
-                                            )
+//                                            authViewModel.loginToServer(
+//                                                email = state.email.trim(),
+//                                                password = state.password,
+//                                            )
+                                            // remember to delete the temporaryLogin method
+                                            authViewModel.temporaryLogin()
                                         }
                                     },
                                 ),

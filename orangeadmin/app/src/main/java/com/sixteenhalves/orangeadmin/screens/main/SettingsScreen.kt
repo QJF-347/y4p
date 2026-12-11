@@ -1,12 +1,13 @@
 package com.sixteenhalves.orangeadmin.screens.main
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,35 +20,45 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.sixteenhalves.orangeadmin.R
+import com.sixteenhalves.orangeadmin.domain.getCurrentLanguageTag
+import com.sixteenhalves.orangeadmin.domain.getSupportedLocales
+import com.sixteenhalves.orangeadmin.domain.setAppLanguage
 import com.sixteenhalves.orangeadmin.viewmodels.MainViewModel
 
 private val MassiveCardShape = RoundedCornerShape(32.dp)
 private val IconBoxShape = RoundedCornerShape(14.dp)
 
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 fun SettingsScreen(
     onNavigateTheme: () -> Unit,
@@ -58,6 +69,7 @@ fun SettingsScreen(
     mainViewModel: MainViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
     val user by mainViewModel.user.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
@@ -65,8 +77,74 @@ fun SettingsScreen(
     val userName = user?.name ?: stringResource(R.string.set_default_user_name)
     val userEmail = user?.email ?: "admin@company.com"
     val userRole = user?.role?.lowercase()?.replaceFirstChar { it.uppercase() }
-    // The v1 backend exposes no profile-update endpoint, so the avatar is display-only.
-    val fallbackAvatarUrl = user?.avatar ?: "https://i.pravatar.cc/150?img=11"
+    val fallbackAvatarUrl = user?.avatar ?: "https://image-placeholder.net/img/400x400/613583/613583.png"
+
+    val locales = getSupportedLocales(context)
+    var displayLanguageModal by remember { mutableStateOf(false) }
+    val currentLanguageTag = getCurrentLanguageTag()
+    var selectedLanguageTag by remember { mutableStateOf(getCurrentLanguageTag()) }
+
+    if (displayLanguageModal) {
+        Dialog(onDismissRequest = { displayLanguageModal = !displayLanguageModal }) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+            ) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 24.dp, horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        stringResource(R.string.sls_select_language),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        locales.forEach { locale ->
+                            val tag = locale.toLanguageTag()
+                            val language =
+                                locale
+                                    .getDisplayName(locale)
+                                    .replaceFirstChar { it.titlecase(locale) }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RadioButton(
+                                    selected = tag == selectedLanguageTag,
+                                    onClick = { selectedLanguageTag = tag },
+                                )
+                                Text(language)
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Button(
+                        onClick = { setAppLanguage(selectedLanguageTag) },
+                        enabled = currentLanguageTag != selectedLanguageTag || selectedLanguageTag.isNotBlank(),
+                    ) {
+                        Text(stringResource(R.string.common_save), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
 
     Column(
         modifier =
@@ -113,76 +191,69 @@ fun SettingsScreen(
 
                 SectionDivider()
 
-                SettingsSectionBlock(title = stringResource(R.string.set_section_preferences)) {
-                    SettingsListItem(
-                        iconResId = R.drawable.outline_format_paint_24,
-                        title = stringResource(R.string.sts_theme),
-                        subtitle = stringResource(R.string.set_theme_subtitle),
-                        onClick = onNavigateTheme,
-                        iconContainerColor = colors.primaryContainer,
-                        iconContentColor = colors.onPrimaryContainer,
-                    )
-                    ItemDivider()
-                    SettingsListItem(
-                        iconResId = R.drawable.outline_add_alert_24,
-                        title = stringResource(R.string.common_notifications),
-                        subtitle = stringResource(R.string.set_notifications_subtitle),
-                        onClick = onNavigateNotifications,
-                        iconContainerColor = colors.primaryContainer,
-                        iconContentColor = colors.onPrimaryContainer,
-                    )
-                }
+                SettingsListItem(
+                    iconResId = R.drawable.language_24px,
+                    title = stringResource(R.string.sls_title),
+                    subtitle = stringResource(R.string.sls_subtitle),
+                    onClick = { displayLanguageModal = true },
+                    iconContainerColor = colors.tertiaryContainer,
+                    iconContentColor = colors.onTertiaryContainer,
+                )
 
                 SectionDivider()
 
-                SettingsSectionBlock(title = stringResource(R.string.set_section_store)) {
-                    SettingsListItem(
-                        iconResId = R.drawable.outline_attach_money_24,
-                        title = stringResource(R.string.common_payment_settings),
-                        subtitle = stringResource(R.string.set_payment_subtitle),
-                        onClick = onNavigatePaymentSettings,
-                        iconContainerColor = colors.secondaryContainer,
-                        iconContentColor = colors.onSecondaryContainer,
-                    )
-                }
+                SettingsListItem(
+                    iconResId = R.drawable.outline_format_paint_24,
+                    title = stringResource(R.string.sts_theme),
+                    subtitle = stringResource(R.string.set_theme_subtitle),
+                    onClick = onNavigateTheme,
+                    iconContainerColor = colors.tertiaryContainer,
+                    iconContentColor = colors.onTertiaryContainer,
+                )
 
                 SectionDivider()
 
-                SettingsSectionBlock(title = stringResource(R.string.set_section_account)) {
-                    SettingsListItem(
-                        iconResId = R.drawable.outline_manage_accounts_24,
-                        title = stringResource(R.string.set_manage_account),
-                        subtitle = stringResource(R.string.set_manage_account_subtitle),
-                        onClick = onNavigateAccountDetails,
-                        iconContainerColor = colors.tertiaryContainer,
-                        iconContentColor = colors.onTertiaryContainer,
-                    )
-                    ItemDivider()
-                    SettingsListItem(
-                        iconResId = R.drawable.baseline_info_24,
-                        title = stringResource(R.string.common_app_details),
-                        subtitle = stringResource(R.string.set_version),
-                        onClick = onNavigateAppDetails,
-                        iconContainerColor = colors.tertiaryContainer,
-                        iconContentColor = colors.onTertiaryContainer,
-                    )
-                }
+                SettingsListItem(
+                    iconResId = R.drawable.outline_add_alert_24,
+                    title = stringResource(R.string.common_notifications),
+                    subtitle = stringResource(R.string.set_notifications_subtitle),
+                    onClick = onNavigateNotifications,
+                    iconContainerColor = colors.tertiaryContainer,
+                    iconContentColor = colors.onTertiaryContainer,
+                )
 
                 SectionDivider()
 
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .background(colors.surfaceContainer.copy(alpha = 0.55f))
-                            .padding(horizontal = 22.dp, vertical = 16.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.set_footer_version),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                        color = colors.onSurfaceVariant.copy(alpha = 0.75f),
-                    )
-                }
+                SettingsListItem(
+                    iconResId = R.drawable.outline_attach_money_24,
+                    title = stringResource(R.string.common_payment_settings),
+                    subtitle = stringResource(R.string.set_payment_subtitle),
+                    onClick = onNavigatePaymentSettings,
+                    iconContainerColor = colors.tertiaryContainer,
+                    iconContentColor = colors.onTertiaryContainer,
+                )
+
+                SectionDivider()
+
+                SettingsListItem(
+                    iconResId = R.drawable.outline_manage_accounts_24,
+                    title = stringResource(R.string.set_manage_account),
+                    subtitle = stringResource(R.string.set_manage_account_subtitle),
+                    onClick = onNavigateAccountDetails,
+                    iconContainerColor = colors.tertiaryContainer,
+                    iconContentColor = colors.onTertiaryContainer,
+                )
+
+                SectionDivider()
+
+                SettingsListItem(
+                    iconResId = R.drawable.baseline_info_24,
+                    title = stringResource(R.string.common_app_details),
+                    subtitle = stringResource(R.string.set_version),
+                    onClick = onNavigateAppDetails,
+                    iconContainerColor = colors.tertiaryContainer,
+                    iconContentColor = colors.onTertiaryContainer,
+                )
             }
         }
     }
@@ -202,15 +273,6 @@ private fun ProfileHeaderBand(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors =
-                            listOf(
-                                colors.primaryContainer.copy(alpha = 0.35f),
-                                colors.surfaceContainerLow,
-                            ),
-                    ),
-                )
                 .padding(horizontal = 22.dp, vertical = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -220,7 +282,7 @@ private fun ProfileHeaderBand(
                     .size(72.dp)
                     .clip(CircleShape)
                     .background(colors.primaryContainer)
-                    .border(width = 2.5.dp, color = colors.primary.copy(alpha = 0.35f), shape = CircleShape),
+                    .border(width = 0.5.dp, color = colors.tertiary.copy(alpha = 0.35f), shape = CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
@@ -251,51 +313,7 @@ private fun ProfileHeaderBand(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (role != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                RoleBadge(text = role)
-            }
         }
-    }
-}
-
-@Composable
-private fun RoleBadge(text: String) {
-    Box(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp),
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
-}
-
-@Composable
-private fun SettingsSectionBlock(
-    title: String,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(top = 18.dp, bottom = 8.dp),
-    ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp),
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 4.dp),
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        content()
     }
 }
 
@@ -303,14 +321,6 @@ private fun SettingsSectionBlock(
 private fun SectionDivider() {
     HorizontalDivider(
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-    )
-}
-
-@Composable
-private fun ItemDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = 82.dp, end = 22.dp),
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),
     )
 }
 

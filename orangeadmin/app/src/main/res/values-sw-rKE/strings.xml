@@ -74,7 +74,7 @@
     <string name="pds_low_stock">Bidhaa zilizosalia chache</string>
     <string name="pds_dashboard">Dashibodi</string>
     <string name="pds_today">LEO</string>
-    <string name="pds_whats_happening_text">Hivi ndivyo vinavyoendelea katika maduka yako leo.</string>
+    <string name="pds_whats_happening_text">Hivi ndivyo kunavyoendelea katika maduka yako leo.</string>
     <string name="pds_todays_stats">Takwimu za leo</string>
     <string name="pds_full_amount">Kiasi kamili</string>
     <string name="pds_average_order">Agizo la wastani</string>
@@ -215,7 +215,7 @@
     <string name="bds_col_stock">Akiba</string>
     <string name="bds_col_price">Bei</string>
     <string name="bds_col_action">Kitendo</string>
-    <string name="bds_restock">Jaza Tena</string>
+    <string name="bds_restock">Jaza</string>
     <string name="bds_pos_devices_subtitle">Simamia vituo vya POS vilivyounganishwa</string>
     <string name="bds_add_device">Ongeza Kifaa</string>
     <string name="bds_revoke_device_title">Batilisha kifaa?</string>
@@ -320,4 +320,7 @@
     <string name="bns_branch_name_label">Jina la Tawi</string>
     <string name="bns_branch_name_placeholder">k.m. Duka la Kiambu</string>
     <string name="bns_select_location">Chagua Mahali</string>
+    <string name="sls_title">Lugha</string>
+    <string name="sls_subtitle">Chagua lugha itakayo tumika</string>
+    <string name="sls_select_language">Chagua Lugha</string>
 </resources>
